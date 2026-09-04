@@ -9,6 +9,7 @@ import { renderConsole } from './console.js';
 import { renderCreatorsAdmin } from './creators-admin.js';
 import { renderSiteAdmin } from './site-admin.js';
 import { renderCheckin } from './checkin.js';
+import { renderSocialAdmin } from './social-admin.js';
 
 const view = document.getElementById('view');
 const GAME_ENTRIES = Object.entries(GAMES).map(([key, game]) => [key, game.label]);
@@ -514,7 +515,7 @@ const ROLE_PAGES = {
   player: [['#/me/profile', 'MY PROFILE'], ['#/me/history', 'MATCH HISTORY']],
   org: [['#/org/payouts', 'TEAM PAYOUTS']],
   staff: [['#/staff/checkin', 'CHECK-IN'], ['#/staff/ops', 'RUN SHEET'], ['#/staff/deliverables', 'DELIVERABLES'], ['#/staff/integrity', 'DATA QUALITY']],
-  admin: [['#/admin', 'DASHBOARD'], ['#/admin/ops', 'OPERATIONS'], ['#/admin/site', 'SITE EDITOR'], ['#/admin/creators', 'CREATORS']],
+  admin: [['#/admin', 'DASHBOARD'], ['#/admin/ops', 'OPERATIONS'], ['#/admin/site', 'SITE EDITOR'], ['#/admin/creators', 'CREATORS'], ['#/admin/social', 'SOCIAL']],
   sponsor: [['#/sponsor', 'SPONSOR PORTAL']],
   creator: [['#/creator', 'CREATOR PORTAL']],
 };
@@ -594,6 +595,7 @@ function route() {
   else if (page === 'admin' && arg === 'ops') { setNav(''); renderConsole(view); }
   else if (page === 'admin' && arg === 'site') { setNav(''); renderSiteAdmin(view); }
   else if (page === 'admin' && arg === 'creators') { setNav(''); renderCreatorsAdmin(view); }
+  else if (page === 'admin' && arg === 'social') { setNav(''); renderSocialAdmin(view); }
   else if (page === 'admin') { setNav(''); renderAdmin(view); }
   else { setNav('events'); renderHome(); }
   updateFooterStats();

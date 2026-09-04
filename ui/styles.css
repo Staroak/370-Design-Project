@@ -738,3 +738,19 @@ a.mcell:hover { border-color: var(--line-hover); transform: translateY(-3px); co
   height: 360px;
   border: 0;
 }
+
+/* ---------- social ---------- */
+
+.stat-sub { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--text-3); margin-top: 2px; }
+.social-offline { margin-top: 36px; padding: 28px; border: 1px solid var(--line-strong); background: var(--surface); display: grid; gap: 10px; }
+.social-offline-msg { font-size: 18px; font-weight: 700; }
+.social-offline-detail { color: var(--text-3); font-size: 11px; }
+.social-text { color: var(--text-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-detail { grid-column: 1 / -1; padding: 18px 0 8px; border-top: 1px dashed var(--line); position: relative; }
+.social-chart-wrap { position: relative; }
+.viz-hit { fill: transparent; cursor: crosshair; }
+.viz-crosshair { stroke: var(--line-hover); stroke-width: 1; pointer-events: none; }
+.viz-tip { position: absolute; padding: 6px 8px; background: var(--bg); border: 1px solid var(--line-strong); font-family: var(--mono); font-size: 11px; pointer-events: none; z-index: 2; }
+.t-row.social-loading { color: var(--text-3); }
+.t-row.is-clickable { cursor: pointer; }
+.t-row.is-clickable:hover { background: var(--surface); }
