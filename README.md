@@ -698,8 +698,20 @@ frontend UI. The graded files above are unchanged; the new work is layered on to
 | [sql/run_ui_setup.sh](sql/run_ui_setup.sh) | Rebuilds the UI-ready database end to end and smoke-tests every closed gap → `ui_setup_output.txt` |
 | [UI_HANDOFF.md](UI_HANDOFF.md) | The database↔frontend contract: screens → views mapping, bracket rendering rules, vocabularies, auth strategy |
 | [ui/](ui/) | **Star Tournaments** — the phase-1 clickable frontend (zero dependencies): every screen from the handoff mapping, role switcher for all 7 tiers, interactive constellation starfield. Run `node ui/serve.mjs` and open http://localhost:5370 |
+| [sql/19_valorant_draft_support.sql](sql/19_valorant_draft_support.sql) | Schema layer: `Stage` (group / bracket / lobby / series, best-of), `Match.stage_id` + `group_label`, per-map scores (`MatchMap`, `MatchMapScore` with a composite FK to `MatchParticipant`), `RankTier` + `Roster.rank_tier_id`, `Teams.logo_url`, `Players.display_name` / `tracker_url`, `sp_record_map_score`, `sp_assert`, views `v_public_series`, `v_public_group_standings`, `v_public_tournament_rosters`, `v_draft_tier_violations`, `v_map_integrity`; `v_public_bracket` gains stage columns |
+| [sql/20_social_tracking.sql](sql/20_social_tracking.sql) | Schema layer: `SocialAccount` (org / team / player / creator / sponsor / external owner arc), `TournamentSocialConfig`, `TournamentHashtag`, `SocialPost` with attribution, append-only `PostMetricSnapshot` / `AccountMetricSnapshot`, `CollectorRun` with read counts and estimated cost, `Deliverables.social_post_id`, `role_collector`, the `v_admin_*` views |
+| [sql/21_seed_effloresce.sql](sql/21_seed_effloresce.sql) | Data layer, **generated** from `mock-data/MTB VAL DRAFT_ effloresce.xlsx` by the importer: the MTB VAL Draft tournament with 5 stages, 8 draft teams with tiers and logos, 40 player x accounts, 20 matches / 30 maps / 60 map scores, and a social tracking window |
+| [tools/xlsx-lite.mjs](tools/xlsx-lite.mjs) + [tools/import_effloresce.mjs](tools/import_effloresce.mjs) | Zero-dependency .xlsx reader and the workbook importer (`npm run import:effloresce`). Recomputes every derived number from the raw per-map rounds and refuses to emit unless it matches the sheet, with an allowlist for the sheet's own two formula bugs |
+| [tools/social/](tools/social/) | Social engagement collector (`npm run collect -- --tournament "MTB VAL Draft: Effloresce" --job all`). Fixture and X API providers behind one interface, incremental reads from posted-at high-water marks, append-only metric snapshots on an age-based cadence, per-run cost accounting, `--as-of` simulated clock, `--budget` cap, `--dry-run` request plan |
+| [ui/api/](ui/api/) + [ui/social-admin.js](ui/social-admin.js) | The first live-data screen: a read-only JSON API over MySQL inside `ui/serve.mjs` (`/api/health`, `/api/social/*`) and the `#/admin/social` dashboard (overview, players, posts with growth sparklines, collector log) |
+| [package.json](package.json) | `npm test` (node:test suites under tools/ and ui/), `npm run serve`, `npm run smoke`; the repo's one dependency is `mysql2` |
 
 This closes three of the four Future Plans (solo payouts, score direction, and the
 groundwork for the frontend UI). The BCNF normalization stays deliberately open —
 nothing UI-facing needs it, and Sprint 5 documented why decomposing those four
 relations would cascade into the views, queries and triggers.
+
+The build order is now 01, 02, 04, 05, 07, 10, 12, 17, 18, 19, 20, 21
+(`bash sql/run_ui_setup.sh`), and the database is created as utf8mb4 because one
+imported Riot ID is Cyrillic. [UI_HANDOFF.md](UI_HANDOFF.md) documents the stage
+model, the social vocabularies, the API, and the collector.
