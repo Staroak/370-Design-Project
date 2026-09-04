@@ -14,6 +14,7 @@ mysql: [Warning] Using a password on the command line interface can be insecure.
 |             4 | Rocket League 1v1 Showdown | completed | high            |
 |             5 | MTB Summer Skirmish        | live      | high            |
 |             6 | MTB Fall Invitational      | upcoming  | high            |
+|             7 | MTB VAL Draft: Effloresce  | completed | high            |
 +---------------+----------------------------+-----------+-----------------+
 
 --- 2. bracket view: rounds and slots, TBD final, winners per match
@@ -90,7 +91,7 @@ mysql: [Warning] Using a password on the command line interface can be insecure.
 +---------+--------------+----------------+
 | players | with_country | with_real_name |
 +---------+--------------+----------------+
-|      56 |           56 |             10 |
+|      94 |           56 |             10 |
 +---------+--------------+----------------+
 
 --- 8. EXPECTED FAILURE: prize pools are exactly consumed, so one more
@@ -115,22 +116,27 @@ mysql: [Warning] Using a password on the command line interface can be insecure.
 | Rocket League 1v1 Showdown |        2 | Firstkiller#duel    | player          |            1 |
 | MTB Summer Skirmish        |        1 | Triple T's Sahurs   | team            |            1 |
 | MTB Summer Skirmish        |        1 | Elements of Harmony | team            |            1 |
-| MTB Summer Skirmish        |        3 | The Almond Joys     | team            |            0 |
 | MTB Summer Skirmish        |        3 | AURAA Farmers       | team            |            0 |
+| MTB Summer Skirmish        |        3 | The Almond Joys     | team            |            0 |
 +----------------------------+----------+---------------------+-----------------+--------------+
 
 --- 10. stages: every tournament has one, bracket view carries stage columns
 mysql: [Warning] Using a password on the command line interface can be insecure.
-+---------------+----------+---------+---------+---------+
-| tournament_id | stage_no | name    | kind    | best_of |
-+---------------+----------+---------+---------+---------+
-|             1 |        1 | Bracket | bracket |       1 |
-|             2 |        1 | Bracket | bracket |       1 |
-|             3 |        1 | Lobbies | lobby   |       1 |
-|             4 |        1 | Series  | series  |       3 |
-|             5 |        1 | Bracket | bracket |       1 |
-|             6 |        1 | Bracket | bracket |       1 |
-+---------------+----------+---------+---------+---------+
++---------------+----------+-------------+---------+---------+
+| tournament_id | stage_no | name        | kind    | best_of |
++---------------+----------+-------------+---------+---------+
+|             1 |        1 | Bracket     | bracket |       1 |
+|             2 |        1 | Bracket     | bracket |       1 |
+|             3 |        1 | Lobbies     | lobby   |       1 |
+|             4 |        1 | Series      | series  |       3 |
+|             5 |        1 | Bracket     | bracket |       1 |
+|             6 |        1 | Bracket     | bracket |       1 |
+|             7 |        1 | Groups      | group   |       1 |
+|             7 |        2 | Playoffs    | bracket |       3 |
+|             7 |        3 | Semi Finals | bracket |       3 |
+|             7 |        4 | Finals      | bracket |       3 |
+|             7 |        5 | Third Place | bracket |       3 |
++---------------+----------+-------------+---------+---------+
 mysql: [Warning] Using a password on the command line interface can be insecure.
 +---------------+----------+-------+--------------+------------+---------+-------------+
 | tournament_id | match_id | round | bracket_slot | stage_kind | best_of | group_label |
@@ -147,6 +153,11 @@ mysql: [Warning] Using a password on the command line interface can be insecure.
 |             4 |       15 |     3 |            1 | series     |       3 | NULL        |
 +---------------+----------+-------+--------------+------------+---------+-------------+
 mysql: [Warning] Using a password on the command line interface can be insecure.
++---------------+---------------------------+----------+-------------+---------+-------------+-----------------------------------+
+| tournament_id | tournament                | match_id | stage_name  | best_of | maps_played | issue                             |
++---------------+---------------------------+----------+-------------+---------+-------------+-----------------------------------+
+|             7 | MTB VAL Draft: Effloresce |       41 | Third Place |       3 |           1 | series settled without a majority |
++---------------+---------------------------+----------+-------------+---------+-------------+-----------------------------------+
 mysql: [Warning] Using a password on the command line interface can be insecure.
 +-------------+---------------------+----------------------+---------------+
 | tournament  | team_name           | player               | jersey_number |
@@ -167,12 +178,110 @@ mysql: [Warning] Using a password on the command line interface can be insecure.
 
 --- 11. social tracking layer: official account and admin views exist
 mysql: [Warning] Using a password on the command line interface can be insecure.
-+-----------+----------------+------------+-------------+
-| platform  | handle         | owner_type | is_official |
-+-----------+----------------+------------+-------------+
-| x         | mtbtournaments | org        |           1 |
-| instagram | almondfps      | creator    |           0 |
-| x         | jarebeartv     | creator    |           0 |
-| twitch    | revrzd         | creator    |           0 |
-+-----------+----------------+------------+-------------+
++-----------+-----------------+------------+-------------+
+| platform  | handle          | owner_type | is_official |
++-----------+-----------------+------------+-------------+
+| x         | mtbtournaments  | org        |           1 |
+| x         | 1wlloh          | player     |           0 |
+| x         | abivialttv      | player     |           0 |
+| x         | agoldomen       | player     |           0 |
+| instagram | almondfps       | creator    |           0 |
+| x         | almondfpss      | player     |           0 |
+| x         | alym_val        | player     |           0 |
+| x         | amrenoodle      | player     |           0 |
+| x         | ansoni_im       | player     |           0 |
+| x         | battisonval     | player     |           0 |
+| x         | bongbongna_     | player     |           0 |
+| x         | cahriid         | player     |           0 |
+| x         | calsushi123     | player     |           0 |
+| x         | ctrlaltchaos_   | player     |           0 |
+| x         | dinghybinghy    | player     |           0 |
+| x         | fausterval      | player     |           0 |
+| x         | fraustoml       | player     |           0 |
+| x         | happykoow       | player     |           0 |
+| x         | haydez999       | player     |           0 |
+| x         | itsliuh         | player     |           0 |
+| x         | itsukat_        | player     |           0 |
+| x         | jadeettv        | player     |           0 |
+| x         | jarebeartv      | creator    |           0 |
+| x         | jdawesome23     | player     |           0 |
+| x         | justpaolostar   | player     |           0 |
+| x         | kaiihoa         | player     |           0 |
+| x         | kjtodo          | player     |           0 |
+| x         | koravexx        | player     |           0 |
+| x         | maxpinkie       | player     |           0 |
+| x         | meilizzz_       | player     |           0 |
+| x         | naiafps         | player     |           0 |
+| x         | omegarafy       | player     |           0 |
+| twitch    | revrzd          | creator    |           0 |
+| x         | sieonfx         | player     |           0 |
+| x         | singsbad        | player     |           0 |
+| x         | slayerkey       | player     |           0 |
+| x         | starlitmia      | player     |           0 |
+| x         | surelynotsierra | player     |           0 |
+| x         | turnuptaco_     | player     |           0 |
+| x         | weegleval       | player     |           0 |
+| x         | windbeater_     | player     |           0 |
+| x         | wistluss        | player     |           0 |
+| x         | xmjjk_          | player     |           0 |
+| x         | yvvhan          | player     |           0 |
++-----------+-----------------+------------+-------------+
 mysql: [Warning] Using a password on the command line interface can be insecure.
++---------------+---------------------------+---------------------+---------------------+-----------+-------------+-----------+--------------+----------------+--------------+--------------+--------------------+-------------------+-------------------+-----------------+------------------+-----------------+--------------+-------------------+
+| tournament_id | tournament                | track_from          | track_until         | is_active | posts_total | posts_org | posts_player | posts_external | posts_tagged | posts_window | posts_conversation | impressions_total | engagements_total | followers_first | followers_latest | followers_delta | est_cost_usd | last_collected_at |
++---------------+---------------------------+---------------------+---------------------+-----------+-------------+-----------+--------------+----------------+--------------+--------------+--------------------+-------------------+-------------------+-----------------+------------------+-----------------+--------------+-------------------+
+|             7 | MTB VAL Draft: Effloresce | 2026-08-22 00:00:00 | 2026-09-06 23:59:59 |         1 |           0 |         0 |            0 |              0 |            0 |            0 |                  0 |                 0 |                 0 |            NULL |             NULL |            NULL |       0.0000 | NULL              |
++---------------+---------------------------+---------------------+---------------------+-----------+-------------+-----------+--------------+----------------+--------------+--------------+--------------------+-------------------+-------------------+-----------------+------------------+-----------------+--------------+-------------------+
+
+--- 12. Effloresce import: groups, bracket, finals, integrity, roster
+mysql: [Warning] Using a password on the command line interface can be insecure.
++-------------+----------+-----------------+------+------------+
+| group_label | standing | competitor      | wins | round_diff |
++-------------+----------+-----------------+------+------------+
+| A           |        1 | Team Frausto    |    3 |         24 |
+| A           |        2 | Team Jade       |    2 |          7 |
+| A           |        3 | Team Todo       |    1 |         -2 |
+| A           |        4 | Team Sierra     |    0 |        -29 |
+| B           |        1 | Team Amrenoodle |    3 |          9 |
+| B           |        2 | Team Dinghy     |    1 |          1 |
+| B           |        3 | Team Meilizzz   |    1 |         -3 |
+| B           |        4 | Team Koow       |    1 |         -7 |
++-------------+----------+-----------------+------+------------+
+mysql: [Warning] Using a password on the command line interface can be insecure.
++-------------+--------------+----------------------------------+-----------------+-------------+
+| stage_name  | bracket_slot | competitors                      | winner          | final_score |
++-------------+--------------+----------------------------------+-----------------+-------------+
+| Playoffs    |            1 | Team Frausto vs Team Sierra      | Team Frausto    | 2-0         |
+| Playoffs    |            2 | Team Amrenoodle vs Team Koow     | Team Amrenoodle | 2-1         |
+| Playoffs    |            3 | Team Meilizzz vs Team Jade       | Team Meilizzz   | 2-0         |
+| Playoffs    |            4 | Team Todo vs Team Dinghy         | Team Todo       | 2-1         |
+| Semi Finals |            1 | Team Amrenoodle vs Team Frausto  | Team Amrenoodle | 2-1         |
+| Semi Finals |            2 | Team Meilizzz vs Team Todo       | Team Meilizzz   | 2-0         |
+| Finals      |            1 | Team Amrenoodle vs Team Meilizzz | Team Amrenoodle | 2-0         |
+| Third Place |            1 | Team Frausto vs Team Todo        | Team Frausto    | 1-0         |
++-------------+--------------+----------------------------------+-----------------+-------------+
+mysql: [Warning] Using a password on the command line interface can be insecure.
++----------+--------+-----------------+------------+---------+
+| match_id | map_no | competitor      | rounds_won | map_won |
++----------+--------+-----------------+------------+---------+
+|       40 |      1 | Team Amrenoodle |         13 |       1 |
+|       40 |      1 | Team Meilizzz   |          7 |       0 |
+|       40 |      2 | Team Amrenoodle |         13 |       1 |
+|       40 |      2 | Team Meilizzz   |          6 |       0 |
++----------+--------+-----------------+------------+---------+
+mysql: [Warning] Using a password on the command line interface can be insecure.
++-----------------------------------+-------------+-------------+
+| issue                             | stage_name  | maps_played |
++-----------------------------------+-------------+-------------+
+| series settled without a majority | Third Place |           1 |
++-----------------------------------+-------------+-------------+
+mysql: [Warning] Using a password on the command line interface can be insecure.
++--------------+-----------+------------------+-------------+
+| team_name    | player    | tier_name        | x_handle    |
++--------------+-----------+------------------+-------------+
+| Team Frausto | Battison  | PRO              | battisonval |
+| Team Frausto | Haydez    | Immortal/Radiant | haydez999   |
+| Team Frausto | Kailyn    | Ascendant        | kaiihoa     |
+| Team Frausto | Frausto   | Diamond          | fraustoml   |
+| Team Frausto | POVGaming | Plat and Below   | cahriid     |
++--------------+-----------+------------------+-------------+

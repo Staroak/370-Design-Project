@@ -5,7 +5,8 @@
 # Builds the UI-ready database from scratch: schema, seed data, views,
 # roles, the transaction procedures, the ACID and null fixes, then the
 # post-semester UI layers (17_ui_readiness.sql + 18_ui_seed_fill.sql +
-# 19_valorant_draft_support.sql + 20_social_tracking.sql). Finishes
+# 19_valorant_draft_support.sql + 20_social_tracking.sql +
+# 21_seed_effloresce.sql). Finishes
 # with smoke queries that prove every UI-blocking gap is closed,
 # captured to ui_setup_output.txt.
 #
@@ -40,7 +41,8 @@ mysqlr -e "DROP DATABASE IF EXISTS $DB; CREATE DATABASE $DB CHARACTER SET utf8mb
 for f in 01_create_tables.sql 02_insert_data.sql 04_views.sql \
          05_roles_and_grants.sql 07_transactions.sql 10_acid_fixes.sql \
          12_null_fixes.sql 17_ui_readiness.sql 18_ui_seed_fill.sql \
-         19_valorant_draft_support.sql 20_social_tracking.sql; do
+         19_valorant_draft_support.sql 20_social_tracking.sql \
+         21_seed_effloresce.sql; do
     if ! mysqlr "$DB" < "$f" > /dev/null 2>/tmp/ui_setup_err; then
         echo "FAILED on $f:"; cat /tmp/ui_setup_err; exit 1
     fi
@@ -106,6 +108,14 @@ mysqlr "$DB" -e "GRANT SELECT ON $DB.v_public_bracket TO 'role_audience';" \
     echo "--- 11. social tracking layer: official account and admin views exist"
     mysqlr -t "$DB" -e "SELECT platform, handle, owner_type, is_official FROM SocialAccount ORDER BY is_official DESC, handle;"
     mysqlr -t "$DB" -e "SELECT * FROM v_admin_social_summary;"
+
+    echo
+    echo "--- 12. Effloresce import: groups, bracket, finals, integrity, roster"
+    mysqlr -t "$DB" -e "SELECT group_label, standing, competitor, wins, round_diff FROM v_public_group_standings WHERE tournament = 'MTB VAL Draft: Effloresce' ORDER BY group_label, standing;"
+    mysqlr -t "$DB" -e "SELECT stage_name, bracket_slot, competitors, winner, final_score FROM v_public_bracket WHERE tournament = 'MTB VAL Draft: Effloresce' AND stage_kind = 'bracket' ORDER BY stage_no, bracket_slot;"
+    mysqlr -t "$DB" -e "SELECT match_id, map_no, competitor, rounds_won, map_won FROM v_public_series WHERE tournament = 'MTB VAL Draft: Effloresce' AND stage_name = 'Finals' ORDER BY map_no, rounds_won DESC;"
+    mysqlr -t "$DB" -e "SELECT issue, stage_name, maps_played FROM v_map_integrity WHERE tournament = 'MTB VAL Draft: Effloresce';"
+    mysqlr -t "$DB" -e "SELECT team_name, player, tier_name, x_handle FROM v_public_tournament_rosters WHERE tournament = 'MTB VAL Draft: Effloresce' AND team_name = 'Team Frausto' ORDER BY tier_order;"
 } > "$OUT" 2>&1
 
 echo "==> wrote $OUT"

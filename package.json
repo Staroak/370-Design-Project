@@ -1,0 +1,20 @@
+{
+  "name": "star-tournaments",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Star Tournaments: the CSC370 esports tournament database with its UI, spreadsheet importer, and social engagement collector",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "serve": "node ui/serve.mjs",
+    "smoke": "node ui/smoke.mjs",
+    "test": "node --test \"tools/**/*.test.mjs\"",
+    "import:effloresce": "node tools/import_effloresce.mjs",
+    "collect": "node tools/social/collect.mjs"
+  },
+  "dependencies": {
+    "mysql2": "^3.24.3"
+  }
+}
