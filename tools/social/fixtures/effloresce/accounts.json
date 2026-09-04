@@ -1,0 +1,479 @@
+[
+  {
+    "id": "9000000001",
+    "username": "mtbtournaments",
+    "name": "MTB Tournaments",
+    "followers_base": 18462,
+    "following": 374,
+    "tweet_count": 8147,
+    "owner_type": "org"
+  },
+  {
+    "id": "9000000100",
+    "username": "kjtodo",
+    "name": "KJtodo",
+    "followers_base": 4008,
+    "following": 435,
+    "tweet_count": 3683,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000101",
+    "username": "yvvhan",
+    "name": "Yuhan",
+    "followers_base": 7835,
+    "following": 74,
+    "tweet_count": 2768,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000102",
+    "username": "ansoni_im",
+    "name": "Ansoni",
+    "followers_base": 2620,
+    "following": 177,
+    "tweet_count": 7331,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000103",
+    "username": "abivialttv",
+    "name": "Abivial",
+    "followers_base": 977,
+    "following": 159,
+    "tweet_count": 8733,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000104",
+    "username": "agoldomen",
+    "name": "Agoldomen",
+    "followers_base": 2144,
+    "following": 254,
+    "tweet_count": 8670,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000105",
+    "username": "dinghybinghy",
+    "name": "Dinghy",
+    "followers_base": 3702,
+    "following": 245,
+    "tweet_count": 7436,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000106",
+    "username": "itsliuh",
+    "name": "Liuh",
+    "followers_base": 5773,
+    "following": 81,
+    "tweet_count": 7079,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000107",
+    "username": "1wlloh",
+    "name": "Wlloh",
+    "followers_base": 1971,
+    "following": 418,
+    "tweet_count": 8361,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000108",
+    "username": "maxpinkie",
+    "name": "MaxPinkie",
+    "followers_base": 1445,
+    "following": 250,
+    "tweet_count": 7999,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000109",
+    "username": "ctrlaltchaos_",
+    "name": "ctrlaltchaos",
+    "followers_base": 1918,
+    "following": 399,
+    "tweet_count": 6319,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000110",
+    "username": "jadeettv",
+    "name": "Delulujade",
+    "followers_base": 4961,
+    "following": 202,
+    "tweet_count": 8251,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000111",
+    "username": "jdawesome23",
+    "name": "JDawesome23",
+    "followers_base": 6873,
+    "following": 241,
+    "tweet_count": 8277,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000112",
+    "username": "xmjjk_",
+    "name": "XMJ",
+    "followers_base": 1935,
+    "following": 330,
+    "tweet_count": 5278,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000113",
+    "username": "justpaolostar",
+    "name": "JustPaoloStar",
+    "followers_base": 1347,
+    "following": 186,
+    "tweet_count": 4856,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000114",
+    "username": "koravexx",
+    "name": "Koravex",
+    "followers_base": 1385,
+    "following": 105,
+    "tweet_count": 6757,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000115",
+    "username": "meilizzz_",
+    "name": "Meilizzz",
+    "followers_base": 4990,
+    "following": 106,
+    "tweet_count": 5745,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000116",
+    "username": "bongbongna_",
+    "name": "bongbong",
+    "followers_base": 6932,
+    "following": 246,
+    "tweet_count": 8749,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000117",
+    "username": "calsushi123",
+    "name": "Calsushi",
+    "followers_base": 2245,
+    "following": 337,
+    "tweet_count": 6874,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000118",
+    "username": "singsbad",
+    "name": "Singsbadly",
+    "followers_base": 941,
+    "following": 161,
+    "tweet_count": 2883,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000119",
+    "username": "itsukat_",
+    "name": "ItsukaT",
+    "followers_base": 1508,
+    "following": 357,
+    "tweet_count": 9319,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000120",
+    "username": "surelynotsierra",
+    "name": "Sierra",
+    "followers_base": 4154,
+    "following": 353,
+    "tweet_count": 7893,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000121",
+    "username": "fausterval",
+    "name": "Fauster",
+    "followers_base": 7835,
+    "following": 57,
+    "tweet_count": 2271,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000122",
+    "username": "starlitmia",
+    "name": "Starlitmia",
+    "followers_base": 2354,
+    "following": 98,
+    "tweet_count": 1186,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000123",
+    "username": "naiafps",
+    "name": "Naia",
+    "followers_base": 1196,
+    "following": 429,
+    "tweet_count": 6004,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000124",
+    "username": "wistluss",
+    "name": "Sujin",
+    "followers_base": 2094,
+    "following": 342,
+    "tweet_count": 8349,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000125",
+    "username": "happykoow",
+    "name": "Koow",
+    "followers_base": 4842,
+    "following": 75,
+    "tweet_count": 2341,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000126",
+    "username": "sieonfx",
+    "name": "Sieon",
+    "followers_base": 4850,
+    "following": 404,
+    "tweet_count": 3029,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000127",
+    "username": "weegleval",
+    "name": "Weegle",
+    "followers_base": 2582,
+    "following": 382,
+    "tweet_count": 3244,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000128",
+    "username": "omegarafy",
+    "name": "Rafy",
+    "followers_base": 1441,
+    "following": 246,
+    "tweet_count": 3355,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000129",
+    "username": "almondfpss",
+    "name": "AlmondFPS",
+    "followers_base": 1909,
+    "following": 155,
+    "tweet_count": 8999,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000130",
+    "username": "fraustoml",
+    "name": "Frausto",
+    "followers_base": 5142,
+    "following": 278,
+    "tweet_count": 1857,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000131",
+    "username": "haydez999",
+    "name": "Haydez",
+    "followers_base": 7016,
+    "following": 255,
+    "tweet_count": 7961,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000132",
+    "username": "battisonval",
+    "name": "Battison",
+    "followers_base": 2058,
+    "following": 53,
+    "tweet_count": 9294,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000133",
+    "username": "cahriid",
+    "name": "POVGaming",
+    "followers_base": 1415,
+    "following": 450,
+    "tweet_count": 3171,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000134",
+    "username": "kaiihoa",
+    "name": "Kailyn",
+    "followers_base": 1694,
+    "following": 316,
+    "tweet_count": 3317,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000135",
+    "username": "amrenoodle",
+    "name": "amrenoodle",
+    "followers_base": 4252,
+    "following": 270,
+    "tweet_count": 7846,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000136",
+    "username": "slayerkey",
+    "name": "Slayerkey",
+    "followers_base": 6023,
+    "following": 200,
+    "tweet_count": 1444,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000137",
+    "username": "alym_val",
+    "name": "Alym",
+    "followers_base": 1865,
+    "following": 100,
+    "tweet_count": 6829,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000138",
+    "username": "windbeater_",
+    "name": "Windbeater",
+    "followers_base": 1145,
+    "following": 145,
+    "tweet_count": 4407,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000139",
+    "username": "turnuptaco_",
+    "name": "TurnUpTaco",
+    "followers_base": 1716,
+    "following": 102,
+    "tweet_count": 4990,
+    "owner_type": "player"
+  },
+  {
+    "id": "9000000200",
+    "username": "valfan01",
+    "name": "VAL Fan 1",
+    "followers_base": 118,
+    "following": 147,
+    "tweet_count": 3317,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000201",
+    "username": "valfan02",
+    "name": "VAL Fan 2",
+    "followers_base": 205,
+    "following": 155,
+    "tweet_count": 2685,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000202",
+    "username": "valfan03",
+    "name": "VAL Fan 3",
+    "followers_base": 243,
+    "following": 397,
+    "tweet_count": 6112,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000203",
+    "username": "valfan04",
+    "name": "VAL Fan 4",
+    "followers_base": 281,
+    "following": 193,
+    "tweet_count": 7659,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000204",
+    "username": "valfan05",
+    "name": "VAL Fan 5",
+    "followers_base": 341,
+    "following": 372,
+    "tweet_count": 3657,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000205",
+    "username": "valfan06",
+    "name": "VAL Fan 6",
+    "followers_base": 250,
+    "following": 146,
+    "tweet_count": 2060,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000206",
+    "username": "valfan07",
+    "name": "VAL Fan 7",
+    "followers_base": 289,
+    "following": 245,
+    "tweet_count": 9294,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000207",
+    "username": "valfan08",
+    "name": "VAL Fan 8",
+    "followers_base": 376,
+    "following": 426,
+    "tweet_count": 6732,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000208",
+    "username": "valfan09",
+    "name": "VAL Fan 9",
+    "followers_base": 476,
+    "following": 134,
+    "tweet_count": 5391,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000209",
+    "username": "valfan10",
+    "name": "VAL Fan 10",
+    "followers_base": 432,
+    "following": 279,
+    "tweet_count": 3725,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000210",
+    "username": "valfan11",
+    "name": "VAL Fan 11",
+    "followers_base": 496,
+    "following": 167,
+    "tweet_count": 8105,
+    "owner_type": "external"
+  },
+  {
+    "id": "9000000211",
+    "username": "valfan12",
+    "name": "VAL Fan 12",
+    "followers_base": 442,
+    "following": 124,
+    "tweet_count": 5952,
+    "owner_type": "external"
+  }
+]
