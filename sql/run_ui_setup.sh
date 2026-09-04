@@ -3,10 +3,11 @@
 # run_ui_setup.sh
 #
 # Builds the UI-ready database from scratch: schema, seed data, views,
-# roles, the ACID and null fixes, then the two post-semester UI layers
-# (17_ui_readiness.sql + 18_ui_seed_fill.sql). Finishes with smoke
-# queries that prove every UI-blocking gap is closed, captured to
-# ui_setup_output.txt.
+# roles, the transaction procedures, the ACID and null fixes, then the
+# post-semester UI layers (17_ui_readiness.sql + 18_ui_seed_fill.sql +
+# 19_valorant_draft_support.sql + 20_social_tracking.sql). Finishes
+# with smoke queries that prove every UI-blocking gap is closed,
+# captured to ui_setup_output.txt.
 #
 #   bash run_ui_setup.sh <root-password>
 #   bash run_ui_setup.sh                # reads MYSQL_PASSWORD from ../.env
@@ -31,14 +32,15 @@ DEMO_PW='Csc370demo!'
 DB=design_project_370
 OUT=ui_setup_output.txt
 
-mysqlr() { mysql -u root -p"$ROOT_PW" "$@"; }
+mysqlr() { mysql --default-character-set=utf8mb4 -u root -p"$ROOT_PW" "$@"; }
 
 echo "==> rebuilding $DB from scratch"
-mysqlr -e "DROP DATABASE IF EXISTS $DB; CREATE DATABASE $DB;" || exit 1
+mysqlr -e "DROP DATABASE IF EXISTS $DB; CREATE DATABASE $DB CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" || exit 1
 
 for f in 01_create_tables.sql 02_insert_data.sql 04_views.sql \
-         05_roles_and_grants.sql 10_acid_fixes.sql 12_null_fixes.sql \
-         17_ui_readiness.sql 18_ui_seed_fill.sql; do
+         05_roles_and_grants.sql 07_transactions.sql 10_acid_fixes.sql \
+         12_null_fixes.sql 17_ui_readiness.sql 18_ui_seed_fill.sql \
+         19_valorant_draft_support.sql 20_social_tracking.sql; do
     if ! mysqlr "$DB" < "$f" > /dev/null 2>/tmp/ui_setup_err; then
         echo "FAILED on $f:"; cat /tmp/ui_setup_err; exit 1
     fi
@@ -92,6 +94,18 @@ mysqlr "$DB" -e "GRANT SELECT ON $DB.v_public_bracket TO 'role_audience';" \
     echo
     echo "--- 9. standings still rank every format (team bracket, TFT lobby, 1v1)"
     mysqlr -t "$DB" -e "SELECT tournament, standing, competitor, competitor_type, total_points FROM v_public_standings WHERE tournament_id IN (3,4,5) ORDER BY tournament_id, standing;"
+
+    echo
+    echo "--- 10. stages: every tournament has one, bracket view carries stage columns"
+    mysqlr -t "$DB" -e "SELECT tournament_id, stage_no, name, kind, best_of FROM Stage ORDER BY tournament_id, stage_no;"
+    mysqlr -t "$DB" -e "SELECT tournament_id, match_id, round, bracket_slot, stage_kind, best_of, group_label FROM v_public_bracket WHERE tournament_id IN (1,4) ORDER BY tournament_id, round, bracket_slot;"
+    mysqlr -t "$DB" -e "SELECT * FROM v_map_integrity;"
+    mysqlr -t "$DB" -e "SELECT tournament, team_name, player, jersey_number FROM v_public_tournament_rosters WHERE tournament_id = 1 ORDER BY team_name, jersey_number LIMIT 12;"
+
+    echo
+    echo "--- 11. social tracking layer: official account and admin views exist"
+    mysqlr -t "$DB" -e "SELECT platform, handle, owner_type, is_official FROM SocialAccount ORDER BY is_official DESC, handle;"
+    mysqlr -t "$DB" -e "SELECT * FROM v_admin_social_summary;"
 } > "$OUT" 2>&1
 
 echo "==> wrote $OUT"
