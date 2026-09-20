@@ -20,10 +20,15 @@ import {
   streamFor,
   setStream,
   playerAvatar,
+  playerProfile,
   teamAvatar,
+  teamLeaderId,
+  teamLogo,
+  teamSocials,
+  playerSocials,
   datesLabel,
 } from './data.js';
-import { STAR, glyph, starRule, plainHead, gameTabs, platIcon, avatarHtml } from './ui-kit.js';
+import { STAR, glyph, starRule, plainHead, gameTabs, platIcon, avatarHtml, socialLinks, teamCardHtml, teamLogoImg, playerCardHtml, rosterOverlayHtml, wireRosterOverlay } from './ui-kit.js';
 
 const GAME_ENTRIES = Object.entries(GAMES).map(([key, game]) => [key, game.label]);
 const dash = '–';
@@ -56,47 +61,92 @@ function statusPill(status) {
   return `<span class="pill ${ok ? 'pill-ok' : 'pill-due'}">${String(status).toUpperCase()}</span>`;
 }
 
-export function renderRosters(container, gameKey = 'valorant') {
+// The solo formats have no teams, so their entrants are listed by hand.
+const SOLO_IDS = { tft: [47, 48, 49, 50, 51, 52, 53, 54], rl: [55, 56] };
+
+function regionLabel(region) {
+  return region === 'NA' ? 'North America' : region || dash;
+}
+
+function leaderIgn(teamId) {
+  const id = Number(teamId);
+  return PLAYERS[teamLeaderId(id)]?.[0] || (TEAM_META[id] || {}).captain || '';
+}
+
+// One team card, one player card and one overlay resolver, shared by the Teams
+// page and by every tournament page, so a team reads the same everywhere.
+export function teamCardFor(teamId, index = 0) {
+  const id = Number(teamId);
+  const meta = TEAM_META[id] || {};
+  return teamCardHtml({
+    id,
+    name: TEAMS[id],
+    logo: teamLogo(id),
+    region: regionLabel(meta.region),
+    playerCount: rosterOf(id).length,
+    leader: leaderIgn(id),
+    index,
+  });
+}
+
+export function playerCardFor({ id = null, ign = '', jersey = null, index = 0 }) {
+  const pid = id === null || id === undefined ? null : Number(id);
+  const known = pid !== null && PLAYERS[pid];
+  const profile = known ? playerProfile(pid) || {} : {};
+  return playerCardHtml({
+    id: known ? pid : null,
+    ign: ign || (known ? PLAYERS[pid][0] : dash),
+    jersey,
+    photo: known ? playerAvatar(pid) : '',
+    rank: profile.rank || '',
+    socials: known ? playerSocials(pid) : null,
+    quote: profile.quote || '',
+    bio: profile.bio || '',
+    index,
+  });
+}
+
+export function resolveTeamRoster(teamId) {
+  const id = Number(teamId);
+  if (!TEAMS[id]) return null;
+  const meta = TEAM_META[id] || {};
+  const roster = rosterOf(id);
+  const leader = leaderIgn(id) || dash;
+  return {
+    title: TEAMS[id],
+    meta: `REGION ${regionLabel(meta.region)} · LED BY ${leader} · ${roster.length} PLAYERS`,
+    art: teamLogoImg(teamLogo(id), 'roster-modal-logo') || avatarHtml({ name: TEAMS[id], size: 44 }),
+    socials: socialLinks(teamSocials(id), { label: `${TEAMS[id]} social links` }),
+    cards: roster.map((p, index) => playerCardFor({ id: p.id, ign: p.ign, jersey: p.jersey, index })),
+  };
+}
+
+export function renderTeams(container, gameKey = 'valorant') {
   const key = GAMES[gameKey] ? gameKey : 'valorant';
-  const grid = '70px minmax(0, 1fr) 200px';
-  const soloSection = (ids) => `
-    <div style="margin-top: 38px;">
-      <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">
-        SOLO ENTRANTS ${starRule()}
-      </div>
-      ${ids.map((id, i) => `
-        <div class="t-row" style="grid-template-columns: ${grid};">
-          <div class="mono" style="font-size: 14px; color: var(--text-2);">${i + 1}</div>
-          <div style="font-weight: 700; font-size: 16px;"><a href="#/player/${id}" style="color: inherit;">${PLAYERS[id][0]}</a></div>
-          <div class="right mono" style="font-size: 10px; letter-spacing: 0.2em; color: var(--text-3);">SOLO</div>
-        </div>`).join('')}
-    </div>`;
+  const head = `
+    ${plainHead('Teams', 'EVERY ROSTER · OPEN A TEAM TO MEET ITS PLAYERS', 'AUDIENCE')}
+    ${gameTabs('teams', key, GAME_ENTRIES)}`;
 
   if (key !== 'valorant') {
+    const ids = SOLO_IDS[key] || [];
     container.innerHTML = `
-      ${plainHead('Rosters', 'SOLO COMPETITORS · NO TEAM AFFILIATION', 'AUDIENCE')}
-      ${gameTabs('rosters', key, GAME_ENTRIES)}
-      <div class="rise rise-2">${soloSection(key === 'tft' ? [47, 48, 49, 50, 51, 52, 53, 54] : [55, 56])}</div>`;
+      ${head}
+      <div class="rise rise-2" style="margin-top: 38px;">
+        <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">
+          SOLO COMPETITORS ${starRule()}
+        </div>
+        <div class="player-card-grid">${ids.map((id, index) => playerCardFor({ id, index })).join('')}</div>
+      </div>`;
     return;
   }
 
-  const sections = Object.keys(TEAMS).map((teamId) => `
-    <div style="margin-top: 38px;">
-      <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">
-        <a href="#/team/${teamId}" style="color: inherit;">${TEAMS[teamId].toUpperCase()}</a> ${starRule()}
-      </div>
-      ${rosterOf(Number(teamId)).map((p) => `
-        <div class="t-row" style="grid-template-columns: ${grid};">
-          <div class="mono" style="font-size: 14px; color: var(--text-2);">${p.jersey}</div>
-          <div style="font-weight: 700; font-size: 16px;"><a href="#/player/${p.id}" style="color: inherit;">${p.ign}</a></div>
-          <div class="right mono" style="font-size: 10px; letter-spacing: 0.2em; color: var(--text-3);">${p.jersey <= 5 ? 'STARTER' : 'SUBSTITUTE'}</div>
-        </div>`).join('')}
-    </div>`).join('');
-
   container.innerHTML = `
-    ${plainHead('Rosters', 'ACTIVE LINEUPS · SALARIES STAY PRIVATE', 'AUDIENCE')}
-    ${gameTabs('rosters', key, GAME_ENTRIES)}
-    <div class="rise rise-2">${sections}</div>`;
+    ${head}
+    <div class="rise rise-2">
+      <div class="team-card-grid">${Object.keys(TEAMS).map((id, index) => teamCardFor(id, index)).join('')}</div>
+    </div>
+    ${rosterOverlayHtml()}`;
+  wireRosterOverlay(container, resolveTeamRoster);
 }
 
 export function renderPlayers(container, gameKey = 'valorant') {
@@ -227,11 +277,11 @@ export function renderTeam(container, teamId) {
     return sum + side[1];
   }, 0);
   const champions = TOURNAMENTS.filter((t) => t.champion === TEAMS[id]).map((t) => t.name);
-  const rosterGrid = '70px minmax(0, 1fr) 200px';
+  const rosterGrid = '70px minmax(0, 1fr) 200px 110px';
   const matchGrid = '180px minmax(0, 1fr) 90px 110px 160px 220px';
 
   container.innerHTML = `
-    ${plainHead(TEAMS[id], `TEAM · REGION ${String(meta.region || '').toUpperCase()} · FOUNDED ${meta.founded} · CAPTAIN ${meta.captain.toUpperCase()}`, `TEAM #${id}`, avatarHtml({ src: teamAvatar(id), name: TEAMS[id], size: 64 }))}
+    ${plainHead(esc(TEAMS[id]), `TEAM · REGION ${esc(String(meta.region || '').toUpperCase())} · FOUNDED ${esc(meta.founded)} · CAPTAIN ${esc(meta.captain.toUpperCase())}<div style="margin-top: 10px;">${socialLinks(teamSocials(id))}</div>`, `TEAM #${esc(id)}`, avatarHtml({ src: teamAvatar(id), name: TEAMS[id], size: 64 }))}
     ${champions.length ? `
       <div class="rise rise-2 mono" style="display: flex; align-items: center; gap: 10px; margin-top: 22px; font-size: 11px; letter-spacing: 0.2em; color: var(--gold);">
         ${STAR(12)}CHAMPIONS · ${champions.join(' · ')}
@@ -252,6 +302,7 @@ export function renderTeam(container, teamId) {
           <div class="mono" style="font-size: 14px; color: var(--text-2);">${p.jersey}</div>
           <div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px;">${avatarHtml({ src: playerAvatar(p.id), name: p.ign, size: 26 })}<a href="#/player/${esc(p.id)}" style="color: inherit;">${esc(p.ign)}</a></div>
           <div class="right mono" style="font-size: 10px; letter-spacing: 0.2em; color: var(--text-3);">${p.jersey <= 5 ? 'STARTER' : 'SUBSTITUTE'}</div>
+          <div class="right">${socialLinks(playerSocials(p.id))}</div>
         </div>`).join('')}
     </div>
     <div class="rise rise-3" style="margin-top: 38px;">
@@ -289,9 +340,9 @@ export function renderPlayer(container, pid) {
 
   const [ign, teamId, jersey] = player;
   const head = plainHead(
-    ign,
-    teamId ? `PLAYER · ${TEAMS[teamId].toUpperCase()} · JERSEY #${jersey}` : 'PLAYER · SOLO COMPETITOR',
-    `PLAYER #${id}`,
+    esc(ign),
+    (teamId ? `PLAYER · ${esc(TEAMS[teamId].toUpperCase())} · JERSEY #${esc(jersey)}` : 'PLAYER · SOLO COMPETITOR') + `<div style="margin-top: 10px;">${socialLinks(playerSocials(id))}</div>`,
+    `PLAYER #${esc(id)}`,
     avatarHtml({ src: playerAvatar(id), name: ign, size: 64 })
   );
 

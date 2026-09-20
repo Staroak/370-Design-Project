@@ -14,6 +14,12 @@ import {
   playerAvatar,
   setPlayerAvatar,
   teamAvatar,
+  teamLogo,
+  setTeamLogo,
+  teamSocials,
+  playerSocials,
+  playerProfile,
+  fieldTeamIds,
   tournament,
   matchesFor,
   registerTeam,
@@ -21,6 +27,7 @@ import {
 } from './data.js';
 
 const noAngles = (value) => (/[<>]/.test(String(value ?? '')) ? 'no < or > characters' : null);
+const PROFILE_FIELDS = ['rank', 'quote', 'bio'];
 
 function sideName(side) {
   return typeof side === 'number' ? TEAMS[side] : side;
@@ -63,18 +70,20 @@ export function teamRows() {
     const meta = TEAM_META[teamId] || {};
     return {
       id: teamId,
+      logo: teamLogo(teamId),
       leaderPhoto: teamAvatar(teamId),
       name,
       captain: meta.captain || '',
       founded: meta.founded || '',
       region: meta.region || '',
+      ...teamSocials(teamId),
       players: Object.values(PLAYERS).filter((p) => p[1] === teamId).length,
     };
   });
 }
 
 export function playerRows() {
-  return Object.entries(PLAYERS).map(([id, p]) => ({ id: Number(id), avatar: playerAvatar(Number(id)), ign: p[0], teamId: p[1], jersey: p[1] === 0 ? null : p[2] }));
+  return Object.entries(PLAYERS).map(([id, p]) => ({ id: Number(id), avatar: playerAvatar(Number(id)), ign: p[0], teamId: p[1], jersey: p[1] === 0 ? null : p[2], ...playerSocials(id), ...playerProfile(id) }));
 }
 
 export function teamOptions() {
@@ -89,11 +98,15 @@ export const SCHEDULE_COLUMNS = [
 ];
 
 export const TEAM_COLUMNS = [
+  { key: 'logo', label: 'Logo', type: 'image', width: 92 },
   { key: 'leaderPhoto', label: 'Leader', type: 'image', width: 92, readOnly: true, derived: true },
   { key: 'name', label: 'Name', type: 'text', width: 230, required: true, unique: true, validate: noAngles },
   { key: 'captain', label: 'Captain', type: 'text', width: 180, required: true, validate: noAngles },
   { key: 'founded', label: 'Founded', type: 'text', width: 150, required: true, validate: noAngles },
   { key: 'region', label: 'Region', type: 'text', width: 110, required: true, validate: noAngles },
+  { key: 'twitch', label: 'Twitch', type: 'link', width: 200, validate: noAngles },
+  { key: 'instagram', label: 'Instagram', type: 'link', width: 200, validate: noAngles },
+  { key: 'twitter', label: 'X', type: 'link', width: 200, validate: noAngles },
   { key: 'players', label: 'Players', type: 'number', width: 100, readOnly: true, derived: true },
 ];
 
@@ -103,6 +116,12 @@ export function playerColumns() {
     { key: 'ign', label: 'IGN', type: 'text', width: 250, required: true, unique: true, validate: noAngles },
     { key: 'teamId', label: 'Team', type: 'enum', width: 230, required: true, options: teamOptions(), readOnly: (row) => !row.isNew },
     { key: 'jersey', label: 'Jersey', type: 'number', width: 100, readOnly: (row) => Number(row.teamId) === 0, validate: (value, row) => (row.teamId === null || row.teamId === undefined || Number(row.teamId) === 0 || (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 99) ? null : 'jersey must be 1 to 99') },
+    { key: 'twitch', label: 'Twitch', type: 'link', width: 200, validate: noAngles },
+    { key: 'instagram', label: 'Instagram', type: 'link', width: 200, validate: noAngles },
+    { key: 'twitter', label: 'X', type: 'link', width: 200, validate: noAngles },
+    { key: 'rank', label: 'Rank', type: 'text', width: 150, validate: noAngles },
+    { key: 'quote', label: 'Quote', type: 'text', width: 320, validate: (value) => noAngles(value) || (String(value ?? '').length > 90 ? 'keep it under 90 characters' : null) },
+    { key: 'bio', label: 'About', type: 'text', width: 380, validate: (value) => noAngles(value) || (String(value ?? '').length > 140 ? 'keep it under 140 characters' : null) },
   ];
 }
 
@@ -119,13 +138,21 @@ export function saveSchedule(diff) {
 
 export function saveTeams(diff) {
   const errors = {};
-  for (const { rid, after } of diff.updated) {
+  for (const { rid, after, changes } of diff.updated) {
     const r = saveTeamEdit(Number(rid), after);
     if (!r.ok) errors[rid] = r.error;
+    if (changes && Object.hasOwn(changes, 'logo')) {
+      const logo = setTeamLogo(Number(rid), after.logo);
+      if (!logo.ok && !errors[rid]) errors[rid] = logo.error;
+    }
   }
   for (const { rid, row } of diff.added) {
-    const r = createTeam({ name: row.name, captain: row.captain, founded: row.founded, region: row.region });
+    const r = createTeam(row);
     if (!r.ok) errors[rid] = r.error;
+    else if (typeof row.logo === 'string' && row.logo) {
+      const logo = setTeamLogo(r.id, row.logo);
+      if (!logo.ok && !errors[rid]) errors[rid] = logo.error;
+    }
   }
   return { ok: Object.keys(errors).length === 0, errors, rows: teamRows() };
 }
@@ -133,7 +160,7 @@ export function saveTeams(diff) {
 export function savePlayers(diff) {
   const errors = {};
   for (const { rid, after, changes } of diff.updated) {
-    const r = savePlayerEdit(Number(rid), { ign: after.ign, jersey: after.jersey });
+    const r = savePlayerEdit(Number(rid), after);
     if (!r.ok) errors[rid] = r.error;
     if (changes && Object.hasOwn(changes, 'avatar')) {
       const photo = setPlayerAvatar(Number(rid), after.avatar);
@@ -141,11 +168,16 @@ export function savePlayers(diff) {
     }
   }
   for (const { rid, row } of diff.added) {
-    const r = createPlayer({ ign: row.ign, teamId: row.teamId, jersey: row.jersey });
-    if (!r.ok) errors[rid] = r.error;
-    else if (typeof row.avatar === 'string' && row.avatar) {
+    const r = createPlayer(row);
+    if (!r.ok) { errors[rid] = r.error; continue; }
+    if (typeof row.avatar === 'string' && row.avatar) {
       const photo = setPlayerAvatar(r.id, row.avatar);
       if (!photo.ok && !errors[rid]) errors[rid] = photo.error;
+    }
+    if (PROFILE_FIELDS.some((key) => typeof row[key] === 'string' && row[key].trim())) {
+      const created = PLAYERS[r.id];
+      const profile = savePlayerEdit(r.id, { ...row, ign: created[0], jersey: created[2] });
+      if (!profile.ok && !errors[rid]) errors[rid] = profile.error;
     }
   }
   return { ok: Object.keys(errors).length === 0, errors, rows: playerRows() };
@@ -193,11 +225,8 @@ export function scheduleRowsFor(code) {
 export const TOURNAMENT_SCHEDULE_COLUMNS = SCHEDULE_COLUMNS.filter((column) => column.key !== 'event');
 
 export function teamRowsFor(code) {
-  const t = tournament(code);
   const rows = teamRows();
-  // Completed seed events omit the field; recorded sides retain their entrants.
-  const field = t.field || [...new Set(matchesFor(code).flatMap((m) => (m.sides || []).map(([id]) => id)))];
-  return field.map((id) => rows.find((row) => row.id === id)).filter(Boolean);
+  return fieldTeamIds(code).map((id) => rows.find((row) => row.id === id)).filter(Boolean);
 }
 
 export function entrantRowsFor(code) {

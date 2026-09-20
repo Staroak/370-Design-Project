@@ -175,10 +175,15 @@ inside the server every 15 minutes.
 The admin is tournament-first. Everything an organizer edits lives in one of
 three places, and none of them shows a table, view or procedure name:
 
-- **Tournament Management `#/admin/tournaments[/<code>[/<tab>]]`:** a row of
-  side-by-side banner cards, one per tournament plus a dashed "New tournament"
-  card. Picking a card opens that tournament's workspace with Sheets-style
-  tabs: DETAILS (a two-column settings sheet: name, prize pool, dates, note,
+- **Tournament Management** is two pages. `#/admin/tournaments` is the
+  **chooser**: a grid of banner cards, one per tournament plus a dashed "New
+  tournament" card, and nothing else. Picking one opens
+  `#/admin/tournaments/<code>/<tab>`, a **page of its own** for that tournament,
+  with no card strip above it, so the tabs sit near the top of the viewport
+  instead of below seven cards. That page leads with the tournament's name, a
+  row holding "ALL TOURNAMENTS", one chip per tournament for switching in a
+  single click, and VIEW PUBLIC PAGE. Below that are the Sheets-style tabs:
+  DETAILS (a two-column settings sheet: name, prize pool, dates, note,
   champion copy; game, format, status, champion and teams are filled in),
   SCHEDULE (this tournament's sessions and times), RESULTS (the bracket
   editor from the old Operations console, scoped to this tournament), TEAMS
@@ -194,6 +199,15 @@ three places, and none of them shows a table, view or procedure name:
   `#/admin/ops` still renders the season-wide results editor but is not in
   the admin bar. The dashboard keeps finance, outstanding payments, members,
   and the "reset demo data" button.
+
+**Changing a tab keeps your place.** The router used to scroll to the top on
+every hash change, which threw the reader back to the top of the page on every
+tab click. `tabGroupKey()` in `ui/app.js` marks the routes whose last segment is
+a tab within one page (a tournament, Teams & People, Social Reach). Moving
+between tabs of the same page no longer scrolls to the top, and if the reader
+had scrolled past the tab strip it is pulled back just far enough to sit at the
+top. It never scrolls downward. A tab whose page is shorter than the viewport
+legitimately rests at 0.
 
 **Which page is which scope.** Teams & People, Social Reach and the dashboard
 carry a steel-railed bar reading "SITE WIDE · Every tournament shares this
@@ -251,7 +265,7 @@ admin sheet above.
   Rows named in `errors` stay marked; the rest re-baseline from `rows`. The
   write API described in `PRODUCTION.md` accepts exactly this diff, one
   request per save.
-- **Proof:** `npm run qa` drives Chrome through `qa/sheet-qa.mjs`, 31 steps
+- **Proof:** `npm run qa` drives Chrome through `qa/sheet-qa.mjs`, 43 steps
   (typing and saving, undo, paste with header row, blocked saves on invalid
   cells, reload persistence, sort, delete, bookings, the leave guard, every
   Tournament Management tab, creating a tournament from a name alone and
@@ -328,6 +342,41 @@ create panel asks for a **name and nothing else**.
   show their pairing (field[0] against field[3], field[1] against field[2]),
   so the bracket reads like a bracket before a single result is entered.
   Dropping below a full field clears those hints again.
+
+## The Teams page and the roster overlay (added 2026-09-19)
+
+The old Rosters page was a flat list of names. It is now **Teams**, at
+`#/teams[/<game>]`, and `#/rosters[/<game>]` redirects to it so older links keep
+working.
+
+- **Team cards.** One vertical card per team: its logo, name, region, player
+  count and who leads it. Logos are uploaded through the same drag-and-drop
+  image column as player photos, on Teams & People > TEAMS, and fall back to a
+  name-hashed monogram so nothing looks broken before anyone uploads one.
+- **The overlay.** Clicking a card fades and blurs the page behind it and
+  animates in one player card per roster member: portrait with a jersey badge,
+  then the player's name, rank, social links, a quote and a one line
+  description. It closes on the X, on Escape, and on a backdrop click, returns
+  focus to the card that opened it, traps Tab inside itself while open, and
+  resets cleanly if a link inside it navigates away. The whole thing honours
+  `prefers-reduced-motion`.
+- **Solo formats.** Teamfight Tactics and Rocket League have no teams, so those
+  tabs render the competitors directly as player cards with no overlay.
+- **One component, used twice.** `teamCardHtml`, `playerCardHtml`,
+  `rosterOverlayHtml` and `wireRosterOverlay` live in `ui/ui-kit.js`;
+  `teamCardFor`, `playerCardFor` and `resolveTeamRoster` in `ui/pages.js` bind
+  them to the data. A tournament's public page uses exactly the same cards and
+  the same overlay for the teams playing it, so a team reads the same
+  everywhere.
+- **The data behind a player card.** `playerProfile(pid)` returns
+  `{ rank, quote, bio }`, always strings, seeded for all 56 players and
+  editable as the Rank, Quote and About columns on the Players sheet.
+  `teamSocials` and `playerSocials` return `{ twitch, instagram, twitter }`,
+  rendered by `socialLinks()` as icon links that open in a new tab. A value with
+  no protocol is prefixed with `https://`; anything containing whitespace or a
+  quote renders as plain text rather than an anchor.
+- **Empty slots.** A bracket cell with no competitor yet draws a blank dotted
+  tile, never a monogram, so "TBD" cannot be mistaken for a team's initials.
 
 ## Known caveats left open (deliberately)
 

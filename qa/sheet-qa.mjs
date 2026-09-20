@@ -47,6 +47,10 @@ const rowCount = (sheet) => page.$$eval(`${sheet} tbody tr[data-r]:not(.sheet-gh
 const ghostCount = (sheet) => page.$$eval(`${sheet} tbody tr.sheet-ghost`, (rows) => rows.length);
 const texts = (sel) => page.$$eval(sel, (els) => els.map((el) => el.textContent.trim()));
 const pause = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+// Counts read from the page's own data module, so the assertions stay honest
+// when the seed changes.
+const teamCount = () => page.evaluate(async () => Object.keys((await import('/data.js')).TEAMS).length);
+const rosterSize = (teamId) => page.evaluate(async (id) => (await import('/data.js')).rosterOf(Number(id)).length, teamId);
 
 async function click(sel) {
   await page.click(sel);
@@ -275,6 +279,9 @@ try {
     assert.equal(await page.$('.tcard.sel'), null);
     assert.equal(await page.$('[data-workspace]'), null);
     assert.equal(await page.$('.sheet-tabs'), null);
+    const cards = await page.$$eval('.tcard', (nodes) => nodes.map((card) => ({ width: card.getBoundingClientRect().width, height: card.getBoundingClientRect().height })));
+    assert.ok(cards.every((card) => Math.abs(card.width - cards[0].width) < 1));
+    assert.ok(cards.every((card) => card.height >= 300));
     await shot(page, outDir, 'tournament-chooser');
     await click(`[data-tcard="${live.code}"]`);
     assert.equal(await page.evaluate(() => location.hash), `#/admin/tournaments/${live.code}/details`);
@@ -491,7 +498,7 @@ try {
   await step('teams and people adds a team and a player', async () => {
     await open(page, '#/admin/people/teams');
     const teamRow = await rowCount(PEOPLE);
-    await click(cellSel(PEOPLE, teamRow, 1));
+    await click(cellSel(PEOPLE, teamRow, 2));
     await page.keyboard.type('QA Team');
     await page.keyboard.press('Tab');
     await page.keyboard.type('qa_captain');
@@ -501,7 +508,7 @@ try {
     await typeEnter('NA');
     await saveSheet(PEOPLE);
     assert.match(await statusText(PEOPLE), /Saved/i);
-    assert.ok(await page.$eval(cellSel(PEOPLE, teamRow, 0), (td) => td.classList.contains('ro')));
+    assert.ok(await page.$eval(cellSel(PEOPLE, teamRow, 1), (td) => td.classList.contains('ro')));
     await open(page, '#/admin/people/players');
     await click(cellSel(PEOPLE, await rowCount(PEOPLE), 1));
     await page.keyboard.type('QA Player#qa');
@@ -567,9 +574,9 @@ try {
 
   await step('a photo dropped on a read only leader cell is refused', async () => {
     await open(page, '#/admin/people/teams');
-    await dropPhoto(cellSel(PEOPLE, 0, 0));
+    await dropPhoto(cellSel(PEOPLE, 0, 1));
     assert.match(await statusText(PEOPLE), /Players tab/i);
-    assert.ok(await page.$eval(cellSel(PEOPLE, 0, 0), (td) => !td.classList.contains('dirty')));
+    assert.ok(await page.$eval(cellSel(PEOPLE, 0, 1), (td) => !td.classList.contains('dirty')));
   });
 
   await step('the team leader photo reaches the public bracket', async () => {
@@ -607,7 +614,7 @@ try {
   });
 
   await step('no database names on any admin or portal page', async () => {
-    for (const hash of ['#/admin', '#/admin/tournaments', '#/admin/people', '#/admin/social', '#/admin/ops', '#/staff/ops', '#/staff/deliverables', '#/staff/integrity', '#/me/profile', '#/me/history', '#/org/payouts', '#/sponsor', '#/creator', '#/rosters', '#/players']) {
+    for (const hash of ['#/admin', '#/admin/tournaments', '#/admin/people', '#/admin/social', '#/admin/ops', '#/staff/ops', '#/staff/deliverables', '#/staff/integrity', '#/me/profile', '#/me/history', '#/org/payouts', '#/sponsor', '#/creator', '#/teams', '#/players']) {
       await open(page, hash);
       assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /\bV_[A-Z_]{3,}\b|\bSP_[A-Z_]{3,}\b|BACKED BY/);
     }
@@ -648,6 +655,71 @@ try {
       assert.ok(first >= second);
     });
   }
+
+  await step('the teams page shows a card per team', async () => {
+    await open(page, '#/teams');
+    const teams = await teamCount();
+    assert.ok(teams > 0);
+    assert.equal(await page.$$eval('.team-card', (cards) => cards.length), teams);
+    assert.ok(await text('.team-card .team-card-name'));
+    assert.match(await text('.team-card .team-card-foot'), /MEET THE ROSTER/);
+  });
+
+  await step('the old rosters link redirects to teams', async () => {
+    await open(page, '#/rosters');
+    assert.equal(await page.evaluate(() => location.hash), '#/teams');
+    await open(page, '#/rosters/tft');
+    assert.equal(await page.evaluate(() => location.hash), '#/teams/tft');
+  });
+
+  await step('opening a team card reveals a player card for everyone on it', async () => {
+    await open(page, '#/teams');
+    const size = await rosterSize(await page.$eval('.team-card', (card) => card.dataset.teamCard));
+    assert.ok(size > 0);
+    await click('.team-card');
+    await pause(300);
+    assert.ok(await page.$eval('.roster-overlay', (el) => !el.hidden && el.classList.contains('open')));
+    assert.equal(await page.$$eval('.player-card', (cards) => cards.length), size);
+    assert.notEqual(await text('.player-card .player-card-value'), '–');
+    assert.ok(await text('.player-card .player-card-quote'));
+    assert.ok(await page.evaluate(() => document.body.classList.contains('has-overlay')));
+  });
+
+  await step('the overlay closes on escape and returns focus', async () => {
+    await page.keyboard.press('Escape');
+    await pause(400);
+    assert.ok(await page.$eval('.roster-overlay', (el) => el.hidden));
+    assert.ok(await page.evaluate(() => !document.body.classList.contains('has-overlay')));
+    assert.ok(await page.evaluate(() => document.activeElement === document.querySelector('.team-card')));
+  });
+
+  await step('a tournament page shows its teams as the same cards', async () => {
+    await open(page, '#/event/SS');
+    assert.equal(await page.$$eval('#view .team-card', (cards) => cards.length), 4);
+    await click('.team-card');
+    await pause(300);
+    assert.ok(await page.$eval('.roster-overlay', (el) => !el.hidden && el.classList.contains('open')));
+    assert.ok(await page.$$eval('.roster-modal .player-card', (cards) => cards.length) >= 4);
+    assert.match(await text('.roster-modal-meta'), /REGION/);
+  });
+
+  await step('team and player social links stay clickable inside the overlay', async () => {
+    assert.ok(await page.$('.roster-modal-head .socials a[href^="https://"]'));
+    assert.ok(await page.$('.player-card .socials a[href^="https://"]'));
+    assert.equal(await page.$$eval('.roster-modal a a', (links) => links.length), 0);
+  });
+
+  await step('a solo format shows player cards with no team cards', async () => {
+    await open(page, '#/teams/tft');
+    assert.ok(await page.$('.player-card'));
+    assert.equal(await page.$('.team-card'), null);
+  });
+
+  await step('a solo format event lists its entrants instead of teams', async () => {
+    await open(page, '#/event/TF');
+    assert.ok(await page.$('.player-card'));
+    assert.equal(await page.$('.team-card'), null);
+  });
 
   await step('no page errors during the run', async () => {
     assert.deepEqual(pageErrors, []);

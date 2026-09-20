@@ -14,14 +14,14 @@ export const TEAMS = {
 
 // leaderId identifies the player whose photo represents the team; a captain name matching an IGN takes precedence.
 export const TEAM_META = {
-  1: { captain: 'milkteaboards', founded: 'OCT 08 2025', region: 'NA', leaderId: 1 },
-  2: { captain: 'almondfps', founded: 'OCT 15 2025', region: 'NA', leaderId: 6 },
-  3: { captain: 'kaleiydo', founded: 'OCT 22 2025', region: 'NA', leaderId: 11 },
-  4: { captain: 'ttinybones', founded: 'OCT 29 2025', region: 'NA', leaderId: 21 },
-  5: { captain: 'hamouduh', founded: 'NOV 05 2025', region: 'NA', leaderId: 23 },
-  6: { captain: 'daeunnie', founded: 'NOV 12 2025', region: 'NA', leaderId: 34 },
-  7: { captain: 'oniaura', founded: 'NOV 19 2025', region: 'NA', leaderId: 35 },
-  8: { captain: 'jarebeartv', founded: 'NOV 26 2025', region: 'NA', leaderId: 42 },
+  1: { captain: 'milkteaboards', founded: 'OCT 08 2025', region: 'NA', leaderId: 1, twitch: 'twitch.tv/tripletsahurs', instagram: 'instagram.com/tripletsahurs', twitter: '' },
+  2: { captain: 'almondfps', founded: 'OCT 15 2025', region: 'NA', leaderId: 6, twitch: '', instagram: 'instagram.com/almondjoys', twitter: 'twitter.com/almondjoys' },
+  3: { captain: 'kaleiydo', founded: 'OCT 22 2025', region: 'NA', leaderId: 11, twitch: 'twitch.tv/monkeylovers', instagram: '', twitter: '' },
+  4: { captain: 'ttinybones', founded: 'OCT 29 2025', region: 'NA', leaderId: 21, twitch: '', instagram: 'instagram.com/elementsofharmony', twitter: 'twitter.com/eoh_val' },
+  5: { captain: 'hamouduh', founded: 'NOV 05 2025', region: 'NA', leaderId: 23, twitch: '', instagram: '', twitter: 'twitter.com/menaces_gg' },
+  6: { captain: 'daeunnie', founded: 'NOV 12 2025', region: 'NA', leaderId: 34, twitch: 'twitch.tv/valorantenjoyers', instagram: 'instagram.com/valorantenjoyers', twitter: '' },
+  7: { captain: 'oniaura', founded: 'NOV 19 2025', region: 'NA', leaderId: 35, twitch: '', instagram: 'instagram.com/auraafarmers', twitter: 'twitter.com/auraafarmers' },
+  8: { captain: 'jarebeartv', founded: 'NOV 26 2025', region: 'NA', leaderId: 42, twitch: 'twitch.tv/rokunana', instagram: '', twitter: '' },
 };
 
 const SEED_TEAM_NAMES = { ...TEAMS };
@@ -117,6 +117,124 @@ export const PLAYERS = {
   47: ['Setsuko#TFT', 0, 0], 48: ['kiyoomi#EUW', 0, 0], 49: ['Rerolla#NA1', 0, 0], 50: ['Augment#0001', 0, 0], 51: ['TinyLegend#tft', 0, 0],
   52: ['Carousel#spin', 0, 0], 53: ['Fortune#4win', 0, 0], 54: ['HyperRoll#top4', 0, 0], 55: ['Jstn1v1#RL', 0, 0], 56: ['Firstkiller#duel', 0, 0],
 };
+
+// player id -> social handles, all optional
+export const PLAYER_SOCIALS = {
+  1: { twitch: 'twitch.tv/ausmtb', twitter: 'twitter.com/ausmtb' },
+  6: { instagram: 'instagram.com/almondfps' },
+  11: { twitch: 'twitch.tv/kaleiydo', instagram: 'instagram.com/kaleiydo' },
+  12: { twitch: 'twitch.tv/seijintea' },
+  14: { twitch: 'twitch.tv/revrzd' },
+  21: { twitch: 'twitch.tv/ttinybones', twitter: 'twitter.com/ttinybones' },
+  23: { twitter: 'twitter.com/hamouduh' },
+  34: { instagram: 'instagram.com/daeunnie' },
+  35: { twitch: 'twitch.tv/oniaura' },
+  42: { twitch: 'twitch.tv/jarebeartv', twitter: 'twitter.com/jarebeartv' },
+  47: { twitch: 'twitch.tv/setsukotft' },
+  55: { twitter: 'twitter.com/jstn1v1' },
+};
+
+// player id -> the profile shown on their player card
+export const PLAYER_PROFILES = {
+  1: { rank: 'Radiant', quote: 'I do not get lucky. I just make the odds uncomfortable.', bio: 'Duelist and captain who opens every site with the same patient, infuriating first step.' },
+  2: { rank: 'Immortal 2', quote: 'Give me one smoke and a bad idea and I will find the angle.', bio: 'Controller player known for smokes that land a half second before anyone asks for them.' },
+  3: { rank: 'Immortal 1', quote: 'My aim is fine. It is the chair that keeps betraying me.', bio: 'Flex player who fills whatever role the team forgot to pick in the last ten seconds.' },
+  4: { rank: 'Ascendant 3', quote: 'I wake up for two things: pancakes and a slow, careful retake.', bio: 'Initiator who scouts a site so thoroughly the entry barely has to look up.' },
+  5: { rank: 'Immortal 1', quote: 'Every round I lose is research. I am very well read.', bio: 'Sentinel who turns one tripwire into an entire afternoon of regret for the other team.' },
+  6: { rank: 'Immortal 2', quote: 'Confidence is free. I stock up before every match.', bio: 'Team captain and duelist who takes the first fight so nobody else has to.' },
+  7: { rank: 'Ascendant 3', quote: 'I call plays in the voice of a disappointed swim instructor.', bio: 'In-game leader who writes the round plan on a whiteboard nobody else can see.' },
+  8: { rank: 'Ascendant 2', quote: 'The name is a joke. The crosshair placement is not.', bio: 'Initiator whose flashes arrive early enough to be mistaken for a lucky guess.' },
+  9: { rank: 'Immortal 1', quote: 'I have never tilted. I have only been briefly unavailable.', bio: 'Controller main famous for a one way smoke that has won three overtime rounds.' },
+  10: { rank: 'Ascendant 1', quote: 'Substitute today, problem tomorrow.', bio: 'Utility player who learned four agents in a month just to stay on the roster.' },
+  11: { rank: 'Immortal 3', quote: 'Scope in, breathe out, apologize later.', bio: 'Operator specialist and captain who holds one angle longer than most people hold a grudge.' },
+  12: { rank: 'Immortal 1', quote: 'I stream my losses too. Someone has to keep it honest.', bio: 'Streaming duelist who narrates every trade while it is still happening.' },
+  13: { rank: 'Ascendant 2', quote: 'I play slow on purpose. The clock is my teammate.', bio: 'Sentinel main with retakes so patient the enemy forgets the round is still running.' },
+  14: { rank: 'Immortal 2', quote: 'Named after a cat, plays like one, vanishes at the worst possible time.', bio: 'Flex player who rotates early and is somehow already behind you.' },
+  15: { rank: 'Ascendant 3', quote: 'I would explain the strategy but it changes when I get excited.', bio: 'Initiator who calls three plans a round and commits fully to the last one.' },
+  16: { rank: 'Diamond 3', quote: 'Sixth man energy. Seventh man snacks.', bio: 'Substitute who keeps the roster loose and quietly outfrags half of it in scrims.' },
+  17: { rank: 'Immortal 2', quote: 'If it is a fifty fifty I take it twice.', bio: 'Duelist who treats every entry like it is the only round that counts.' },
+  18: { rank: 'Ascendant 3', quote: 'I laugh in the middle of a fight. It is a tactic. Probably.', bio: 'Initiator whose recon finds people who were certain they were being careful.' },
+  19: { rank: 'Immortal 1', quote: 'Two taps, one nap.', bio: 'Rifler known across the league for the calmest headshots on a losing economy.' },
+  20: { rank: 'Ascendant 2', quote: 'Sorry for the ace. Not sorry enough to stop.', bio: 'Flex player with the politest trash talk in the entire tournament circuit.' },
+  21: { rank: 'Immortal 3', quote: 'Small name, loud calls, zero patience for a slow rotate.', bio: 'Captain and controller who runs comms like a very cheerful air traffic tower.' },
+  22: { rank: 'Diamond 2', quote: 'You will not remember my name until the scoreboard does.', bio: 'Substitute sentinel who prefers to be underestimated for at least one full half.' },
+  23: { rank: 'Radiant', quote: 'I have been hard stuck at the very top for two years. Tragic.', bio: 'Captain and duelist whose entry timing sets the tempo for everyone behind them.' },
+  24: { rank: 'Immortal 2', quote: 'Everything collapses toward me eventually. Ask the other team.', bio: 'Controller who folds a defense inward with smokes placed a beat ahead of the push.' },
+  25: { rank: 'Ascendant 3', quote: 'I am calm, I am rested, and I am absolutely going to swing that.', bio: 'Duelist who takes wide angles nobody else would consider survivable.' },
+  26: { rank: 'Immortal 1', quote: 'The diagnosis is that you peeked. The treatment was immediate.', bio: 'Rifler who punishes a lazy crosshair faster than most people can re-aim.' },
+  27: { rank: 'Ascendant 2', quote: 'I grow on people. Usually in a spot that is bad for them.', bio: 'Sentinel who sets up in corners the other team swore were already cleared.' },
+  28: { rank: 'Ascendant 1', quote: 'I mostly watch. Then I do not.', bio: 'Substitute initiator who studies more recordings than the rest of the roster combined.' },
+  29: { rank: 'Diamond 3', quote: 'I came for the food and stayed for the scoreboard.', bio: 'Seventh player who keeps morale high and fills any role on short notice.' },
+  30: { rank: 'Ascendant 3', quote: 'The name is a warning label. Read it before you peek.', bio: 'Duelist whose entry pace forces every defense into an early decision.' },
+  31: { rank: 'Ascendant 2', quote: 'I have never held an angle I did not love.', bio: 'Sentinel who treats one corner as a serious long term relationship.' },
+  32: { rank: 'Immortal 1', quote: 'Luck is a skill and I have been practicing it for years.', bio: 'Flex player who wins improbable clutches often enough that nobody calls them improbable.' },
+  33: { rank: 'Ascendant 3', quote: 'Small box, full of electrolytes and bad intentions.', bio: 'Initiator with flashes timed so tightly the entry barely breaks stride.' },
+  34: { rank: 'Immortal 2', quote: 'We practice seriously. We celebrate ridiculously.', bio: 'Captain and controller who keeps the team loose without ever losing the round plan.' },
+  35: { rank: 'Radiant', quote: 'Farming aura is a full time job with no days off.', bio: 'Captain and duelist with the highest opening kill rate in the league this season.' },
+  36: { rank: 'Immortal 2', quote: 'Fast hands, slower apologies.', bio: 'Rifler who trades a teammate within a heartbeat of the first shot.' },
+  37: { rank: 'Immortal 1', quote: 'I do not rush. I arrive early.', bio: 'Initiator who scouts both sites before the team has finished the buy.' },
+  38: { rank: 'Ascendant 3', quote: 'My playstyle is quiet until it is very much not.', bio: 'Sentinel who saves the loudest utility for the exact second a retake begins.' },
+  39: { rank: 'Ascendant 2', quote: 'I fly close to the sun and I bring water.', bio: 'Duelist who takes reckless looking duels and somehow lands most of them.' },
+  40: { rank: 'Ascendant 1', quote: 'Clean crosshair, messy desk, decent round.', bio: 'Substitute rifler who never misses a scrim and rarely misses a first bullet.' },
+  41: { rank: 'Diamond 3', quote: 'I am the seventh option and the first to warm up.', bio: 'Depth player who covers three roles and keeps the practice schedule running.' },
+  42: { rank: 'Immortal 3', quote: 'Big friendly bear right up until the round starts.', bio: 'Captain and streamer who turns every call into something the team quotes for weeks.' },
+  43: { rank: 'Immortal 1', quote: 'I left a smoke there ten seconds ago. You are welcome.', bio: 'Controller who maps out a whole execute before the team leaves spawn.' },
+  44: { rank: 'Ascendant 3', quote: 'Different agent every map, same stubborn attitude.', bio: 'Flex player who has filled every role on the roster at least once this season.' },
+  45: { rank: 'Ascendant 2', quote: 'I play better after lunch. That is a scheduling problem, not a skill one.', bio: 'Initiator whose recon calls are why the team never walks into a full stack blind.' },
+  46: { rank: 'Immortal 2', quote: 'Loud on comms, louder on the scoreboard.', bio: 'Rifler with the best opening pistol round record on the team by a wide margin.' },
+  47: { rank: 'Challenger', quote: 'Seven other people are guessing. I am counting.', bio: 'Teamfight Tactics veteran who tracks every contested unit in the lobby from stage one.' },
+  48: { rank: 'Grandmaster', quote: 'I would rather be second with a plan than first with a prayer.', bio: 'Tactician known for stubbornly slow rolling into a board nobody saw coming.' },
+  49: { rank: 'Challenger', quote: 'Roll until the board makes sense. It always does eventually.', bio: 'Player with a whole reputation built on finding three stars a full stage too early.' },
+  50: { rank: 'Grandmaster', quote: 'Give me the worst augment and watch me file a complaint later.', bio: 'Adaptable tactician who can make an off meta augment look completely intentional.' },
+  51: { rank: 'Master', quote: 'I am short on gold and long on nerve.', bio: 'Economy gambler who rides a losing streak further than anyone else dares to.' },
+  52: { rank: 'Master', quote: 'I have never once picked the item I planned to pick.', bio: 'Improviser whose carousel grabs decide the rest of the game within seconds.' },
+  53: { rank: 'Master', quote: 'Fourth place pays the rent. First place pays better.', bio: 'Steady top four finisher who almost never leaves a lobby empty handed.' },
+  54: { rank: 'Grandmaster', quote: 'Speed is a strategy. Patience is for people with health left.', bio: 'Fast paced player who commits to a board early and refuses to look back.' },
+  55: { rank: 'Supersonic Legend', quote: 'Kickoff is a conversation and I always talk first.', bio: 'Duelist whose kickoff wins set up more than half of their opening goals.' },
+  56: { rank: 'Grand Champion 3', quote: 'I score, I celebrate, I apologize on the replay.', bio: 'Aggressive one on one player with an air dribble that ends most rallies early.' },
+};
+
+const SOCIAL_KEYS = ['twitch', 'instagram', 'twitter'];
+
+function socialFields(fields) {
+  return Object.fromEntries(SOCIAL_KEYS.map((key) => [key, String(fields?.[key] ?? '').trim()]));
+}
+
+export function teamSocials(teamId) {
+  return socialFields(TEAM_META[teamId]);
+}
+
+export function playerSocials(pid) {
+  return socialFields(PLAYER_SOCIALS[pid]);
+}
+
+export function hasSocials(socials) {
+  return SOCIAL_KEYS.some((key) => typeof socials?.[key] === 'string' && socials[key] !== '');
+}
+
+function applyPlayerSocials(id, fields) {
+  const socials = PLAYER_SOCIALS[id] || (PLAYER_SOCIALS[id] = {});
+  for (const [key, value] of Object.entries(socialFields(fields))) {
+    if (value) socials[key] = value;
+    else delete socials[key];
+  }
+}
+
+const PROFILE_KEYS = ['rank', 'quote', 'bio'];
+
+function profileFields(fields) {
+  return Object.fromEntries(PROFILE_KEYS.map((key) => [key, String(fields?.[key] ?? '').trim()]));
+}
+
+export function playerProfile(pid) {
+  return profileFields(PLAYER_PROFILES[pid]);
+}
+
+function applyPlayerProfile(id, fields) {
+  const profile = profileFields(fields);
+  if (PROFILE_KEYS.some((key) => profile[key])) PLAYER_PROFILES[id] = profile;
+  else delete PLAYER_PROFILES[id];
+}
 
 const SEED_IGNS = Object.fromEntries(Object.entries(PLAYERS).map(([id, p]) => [id, p[0]]));
 
@@ -346,6 +464,7 @@ function emptyStore() {
     teamEdits: {},
     playerEdits: {},
     playerAvatars: {},
+    teamLogos: {},
   };
 }
 
@@ -365,6 +484,7 @@ function cleanStore(value) {
     teamEdits: value && value.teamEdits && typeof value.teamEdits === 'object' ? value.teamEdits : {},
     playerEdits: value && value.playerEdits && typeof value.playerEdits === 'object' ? value.playerEdits : {},
     playerAvatars: value && value.playerAvatars && typeof value.playerAvatars === 'object' ? value.playerAvatars : {},
+    teamLogos: value && value.teamLogos && typeof value.teamLogos === 'object' ? value.teamLogos : {},
   };
 }
 
@@ -549,7 +669,8 @@ export function saveTeamEdit(teamId, fields) {
   const captain = String(fields && fields.captain || '').trim();
   const founded = String(fields && fields.founded || '').trim();
   const region = String(fields && fields.region || '').trim();
-  if (hasAngleText([name, captain, founded, region])) return { ok: false, error: 'text cannot contain < or >' };
+  const socials = socialFields({ ...teamSocials(id), ...fields });
+  if (hasAngleText([name, captain, founded, region, ...Object.values(socials)])) return { ok: false, error: 'text cannot contain < or >' };
   if (!name) return { ok: false, error: 'name required' };
   if (!captain || !founded || !region) return { ok: false, error: 'all fields required' };
   const lower = name.toLowerCase();
@@ -558,34 +679,36 @@ export function saveTeamEdit(teamId, fields) {
 
   const oldName = TEAMS[id];
   TEAMS[id] = name;
-  TEAM_META[id] = { ...(TEAM_META[id] || {}), captain, founded, region };
+  TEAM_META[id] = { ...(TEAM_META[id] || {}), captain, founded, region, ...socials };
   syncCompetitorName(oldName, name);
-  store.teamEdits[String(id)] = { name, captain, founded, region };
+  store.teamEdits[String(id)] = { name, captain, founded, region, ...socials };
   saveStore();
   return { ok: true };
 }
 
-export function createTeam({ name, captain, founded, region }) {
+export function createTeam({ name, captain, founded, region, twitch, instagram, twitter }) {
   name = String(name || '').trim();
   captain = String(captain || '').trim();
   founded = String(founded || '').trim();
   region = String(region || '').trim();
-  if (hasAngleText([name, captain, founded, region])) return { ok: false, error: 'text cannot contain < or >' };
+  const socials = socialFields({ twitch, instagram, twitter });
+  if (hasAngleText([name, captain, founded, region, ...Object.values(socials)])) return { ok: false, error: 'text cannot contain < or >' };
   if (!name) return { ok: false, error: 'name required' };
   if (!captain || !founded || !region) return { ok: false, error: 'all fields required' };
   if (Object.values(TEAMS).some((otherName) => String(otherName).toLowerCase() === name.toLowerCase())) return { ok: false, error: 'team name already in use' };
 
   const id = Math.max(0, ...Object.keys(TEAMS).map(Number)) + 1;
   TEAMS[id] = name;
-  TEAM_META[id] = { captain, founded, region, leaderId: null };
-  store.newTeams.push({ id, name, captain, founded, region });
+  TEAM_META[id] = { captain, founded, region, leaderId: null, ...socials };
+  store.newTeams.push({ id, name, captain, founded, region, ...socials });
   saveStore();
   return { ok: true, id };
 }
 
-export function createPlayer({ ign, teamId, jersey }) {
+export function createPlayer({ ign, teamId, jersey, twitch, instagram, twitter }) {
   ign = String(ign || '').trim();
-  if (hasAngleText([ign])) return { ok: false, error: 'text cannot contain < or >' };
+  const socials = socialFields({ twitch, instagram, twitter });
+  if (hasAngleText([ign, ...Object.values(socials)])) return { ok: false, error: 'text cannot contain < or >' };
   if (!ign) return { ok: false, error: 'ign required' };
   if (Object.values(PLAYERS).some((player) => String(player[0]).toLowerCase() === ign.toLowerCase())) return { ok: false, error: 'ign already in use' };
   teamId = Number(teamId);
@@ -600,7 +723,8 @@ export function createPlayer({ ign, teamId, jersey }) {
 
   const id = Math.max(0, ...Object.keys(PLAYERS).map(Number)) + 1;
   PLAYERS[id] = [ign, teamId, jersey];
-  store.newPlayers.push({ id, ign, teamId, jersey });
+  applyPlayerSocials(id, socials);
+  store.newPlayers.push({ id, ign, teamId, jersey, ...socials });
   saveStore();
   return { ok: true, id };
 }
@@ -610,7 +734,9 @@ export function savePlayerEdit(pid, fields) {
   const player = PLAYERS[id];
   if (!player) return { ok: false, error: 'player not found' };
   const ign = String(fields && fields.ign || '').trim();
-  if (hasAngleText([ign])) return { ok: false, error: 'text cannot contain < or >' };
+  const socials = socialFields({ ...playerSocials(id), ...fields });
+  const profile = profileFields({ ...playerProfile(id), ...fields });
+  if (hasAngleText([ign, ...Object.values(socials), ...Object.values(profile)])) return { ok: false, error: 'text cannot contain < or >' };
   if (!ign) return { ok: false, error: 'ign required' };
   const lower = ign.toLowerCase();
   const duplicate = Object.entries(PLAYERS).some(([otherId, otherPlayer]) => Number(otherId) !== id && String(otherPlayer[0]).toLowerCase() === lower);
@@ -626,7 +752,9 @@ export function savePlayerEdit(pid, fields) {
   player[0] = ign;
   player[2] = jersey;
   syncCompetitorName(oldIgn, ign);
-  store.playerEdits[String(id)] = { ign, jersey };
+  applyPlayerSocials(id, socials);
+  applyPlayerProfile(id, profile);
+  store.playerEdits[String(id)] = { ign, jersey, ...socials, ...profile };
   saveStore();
   return { ok: true };
 }
@@ -685,6 +813,29 @@ export function setPlayerAvatar(pid, dataUrl) {
     if (hadPrevious) store.playerAvatars[key] = previous;
     else delete store.playerAvatars[key];
     return { ok: false, error: 'browser storage is full, remove a photo and try again' };
+  }
+  return { ok: true };
+}
+
+export function teamLogo(teamId) {
+  return store.teamLogos[String(Number(teamId))] || '';
+}
+
+export function setTeamLogo(teamId, dataUrl) {
+  const id = Number(teamId);
+  if (!TEAMS[id]) return { ok: false, error: 'team not found' };
+  const value = String(dataUrl || '');
+  if (value && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return { ok: false, error: 'that is not an image file' };
+  if (value.length > 200000) return { ok: false, error: 'that logo is too big, use a smaller image' };
+  const key = String(id);
+  const hadPrevious = Object.hasOwn(store.teamLogos, key);
+  const previous = store.teamLogos[key];
+  if (value === '') delete store.teamLogos[key];
+  else store.teamLogos[key] = value;
+  if (!saveStore()) {
+    if (hadPrevious) store.teamLogos[key] = previous;
+    else delete store.teamLogos[key];
+    return { ok: false, error: 'browser storage is full, remove a logo and try again' };
   }
   return { ok: true };
 }
@@ -822,10 +973,12 @@ function reconcileElimTournaments() {
 function applyOverrides() {
   store.newTeams.forEach((t) => {
     TEAMS[t.id] = t.name;
-    TEAM_META[t.id] = { captain: t.captain, founded: t.founded, region: t.region, leaderId: null };
+    TEAM_META[t.id] = { captain: t.captain, founded: t.founded, region: t.region, leaderId: null, ...socialFields(t) };
   });
   store.newPlayers.forEach((p) => {
     PLAYERS[p.id] = [p.ign, Number(p.teamId), Number(p.jersey)];
+    applyPlayerSocials(p.id, p);
+    applyPlayerProfile(p.id, { ...playerProfile(p.id), ...p });
   });
 
   if (Array.isArray(store.creators)) {
@@ -874,6 +1027,7 @@ function applyOverrides() {
       captain: String(edit.captain || (TEAM_META[id] && TEAM_META[id].captain) || ''),
       founded: String(edit.founded || (TEAM_META[id] && TEAM_META[id].founded) || ''),
       region: String(edit.region || (TEAM_META[id] && TEAM_META[id].region) || ''),
+      ...socialFields({ ...teamSocials(id), ...edit }),
     };
     syncCompetitorName(SEED_TEAM_NAMES[id], newName);
   });
@@ -885,6 +1039,8 @@ function applyOverrides() {
     const newIgn = String(edit.ign || player[0]);
     player[0] = newIgn;
     player[2] = Number(edit.jersey);
+    applyPlayerSocials(id, { ...playerSocials(id), ...edit });
+    applyPlayerProfile(id, { ...playerProfile(id), ...edit });
     syncCompetitorName(SEED_IGNS[id], newIgn);
   });
 
@@ -1185,6 +1341,12 @@ export function tournament(code) {
 
 export function matchesFor(code) {
   return MATCHES.filter((m) => m.t === code);
+}
+
+export function fieldTeamIds(code) {
+  const t = tournament(code);
+  // Completed seed events omit the field; recorded sides retain their entrants.
+  return Array.isArray(t?.field) ? [...t.field] : [...new Set(matchesFor(code).flatMap((m) => (m.sides || []).map(([id]) => id)))];
 }
 
 export function match(id) {

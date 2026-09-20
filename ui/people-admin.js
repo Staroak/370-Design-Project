@@ -10,8 +10,8 @@ import {
 
 const TABS = [['teams', 'TEAMS'], ['players', 'PLAYERS'], ['creators', 'CREATORS'], ['assignments', 'ASSIGNMENTS']];
 const NOTES = {
-  teams: 'Every team on the site. The Leader photo is the captain\'s photo; change it on the Players tab. Renaming a team updates champion records and standings. Type into an empty row to add a team.',
-  players: 'Every player on the site. Drag an image onto the Photo cell to give a player a face, or click the cell to choose a file. Renaming a player updates solo matches and champion records. Type into an empty row to add a player: IGN, team (or Solo competitor) and jersey.',
+  teams: 'Every team on the site. Drag an image onto the logo cell to give a team a logo, which the audience sees on the Teams page and on every tournament the team plays; the leader photo beside it is the captain\'s photo, changed on the Players tab. Renaming a team updates champion records and standings. Type into an empty row to add a team with its name, captain, founding date, region, and the team\'s Twitch, Instagram and X links.',
+  players: 'Every player on the site. Drag an image onto the photo cell to give a player a face, or click the cell to choose a file. Renaming a player updates solo matches and champion records. Type into an empty row to add a player with their in-game name, team (or solo competitor) and jersey; a player\'s rank, quote and short description fill out the player card someone opens from their team, and their Twitch, Instagram and X links show on their profile and on every tournament they play.',
   creators: 'One creator per row. Paste rows straight from your Google Sheet to add many at once; a header row is matched by name.',
   assignments: 'Every creator booking across every event. Type a creator or event name and pick it from the suggestions.',
 };
@@ -24,7 +24,7 @@ export function renderPeople(container, tab) {
     + `<p class="sheet-note" data-people-note>${NOTES[tab]}</p>`
     + '<div data-people-panel></div>';
   const panel = container.querySelector('[data-people-panel]');
-  if (tab === 'teams') mountSheet(panel, { columns: TEAM_COLUMNS, rows: teamRows(), keyField: 'id', allowAdd: true, newRow: () => ({ isNew: true }), storageKey: 'people-teams', exportName: 'teams', frozenColumns: 2, onSave: saveTeams });
+  if (tab === 'teams') mountSheet(panel, { columns: TEAM_COLUMNS, rows: teamRows(), keyField: 'id', allowAdd: true, newRow: () => ({ isNew: true }), storageKey: 'people-teams', exportName: 'teams', frozenColumns: 3, onSave: saveTeams });
   else if (tab === 'players') mountSheet(panel, { columns: playerColumns(), rows: playerRows(), keyField: 'id', allowAdd: true, newRow: () => ({ isNew: true, teamId: null, jersey: null }), storageKey: 'people-players', exportName: 'players', frozenColumns: 2, onSave: savePlayers });
   else if (tab === 'creators') mountSheet(panel, {
     columns: REGISTRY_COLUMNS, rows: registryRows(), keyField: 'id', allowAdd: true, allowDelete: true,

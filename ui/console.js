@@ -55,11 +55,15 @@ function cellSide(side, won) {
 }
 
 function dimRows(m) {
-  const names = m.hint ? m.hint.split(' vs ') : ['TBD', 'TBD'];
+  const names = [0, 1].map((i) => (m.hint ? m.hint.split(' vs ')[i] : '') || 'TBD');
+  // A slot with no competitor yet gets a blank tile, never a 'TB' monogram.
+  const tile = (name) => (name === 'TBD'
+    ? '<span class="avatar avatar-tbd" style="--avatar: 30px" aria-hidden="true"></span>'
+    : avatarHtml({ src: competitorAvatar(name), name, size: 30, dim: true }));
   return `
-    <div class="mcell-side lose">${avatarHtml({ src: competitorAvatar(names[0] || 'TBD'), name: names[0] || 'TBD', size: 30, dim: true })}<div class="mcell-name">${esc(names[0] || 'TBD')}</div><div class="mcell-score">&#8211;</div></div>
+    <div class="mcell-side lose">${tile(names[0])}<div class="mcell-name">${esc(names[0])}</div><div class="mcell-score">&#8211;</div></div>
     <div class="mcell-rule"></div>
-    <div class="mcell-side lose">${avatarHtml({ src: competitorAvatar(names[1] || 'TBD'), name: names[1] || 'TBD', size: 30, dim: true })}<div class="mcell-name">${esc(names[1] || 'TBD')}</div><div class="mcell-score">&#8211;</div></div>`;
+    <div class="mcell-side lose">${tile(names[1])}<div class="mcell-name">${esc(names[1])}</div><div class="mcell-score">&#8211;</div></div>`;
 }
 
 function teamChips(eligible, side) {

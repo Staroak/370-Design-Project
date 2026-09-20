@@ -682,6 +682,10 @@ input[type="number"] { -moz-appearance: textfield; }
 
 /* ---------- platform icons ---------- */
 
+.socials { display: inline-flex; align-items: center; gap: 5px; }
+.socials .plat-tag:hover { color: var(--gold); border-color: var(--gold); }
+
+
 .plat-tag { display: inline-flex; align-items: center; padding: 3px 5px; }
 .plat-tag svg, .plat svg, .chip-btn svg { display: block; }
 .chip-btn { display: inline-flex; align-items: center; justify-content: center; }
@@ -793,3 +797,56 @@ input[type="number"] { -moz-appearance: textfield; }
 .tabs.global .tab.active { border-bottom-color: var(--line-strong); color: var(--text); }
 .workspace .sheet { margin-top: 12px; }
 .is-creating [data-workspace] { display: none; }
+
+/* ---------- team cards, the roster overlay and player cards ---------- */
+
+.team-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(206px, 1fr)); gap: 18px; margin-top: 26px; }
+.team-card { display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 320px; padding: 22px 18px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: center; cursor: pointer; transition: border-color 160ms var(--ease), transform 160ms var(--ease); }
+.team-card:hover, .team-card:focus-visible { border-color: var(--gold); transform: translateY(-4px); }
+.team-card-art { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; }
+.team-card-logo { width: 100%; height: 100%; object-fit: contain; display: block; }
+.team-card-name { font-family: var(--brand); font-weight: 800; font-size: 16px; line-height: 1.15; min-height: calc(1.15em * 2); text-transform: uppercase; }
+.team-card-meta { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--text-3); }
+.team-card-rule { height: 1px; width: 100%; background: var(--line); margin-top: auto; }
+.team-card-foot { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; color: var(--gold); }
+
+.roster-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 48px 24px; overflow-y: auto; }
+.roster-overlay[hidden] { display: none; }
+.roster-backdrop { position: fixed; inset: 0; background: rgba(6, 8, 14, 0.78); backdrop-filter: blur(3px); opacity: 0; transition: opacity 200ms var(--ease); }
+.roster-overlay.open .roster-backdrop { opacity: 1; }
+.roster-modal { position: relative; width: min(1120px, 100%); border: 1px solid var(--line-strong); background: var(--bg); padding: 24px; opacity: 0; transform: translateY(14px) scale(0.985); transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+.roster-overlay.open .roster-modal { opacity: 1; transform: none; }
+.roster-modal-head { display: flex; align-items: center; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--line-strong); }
+.roster-modal-id { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto; }
+.roster-modal-title { font-family: var(--brand); font-weight: 800; font-size: 22px; text-transform: uppercase; }
+.roster-modal-meta { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--text-3); }
+.roster-modal-logo { width: 44px; height: 44px; object-fit: contain; display: block; }
+.roster-close { background: none; border: 1px solid var(--line); color: var(--text-2); width: 32px; height: 32px; cursor: pointer; font: inherit; }
+.roster-close:hover { border-color: var(--gold); color: var(--gold); }
+body.has-overlay { overflow: hidden; }
+
+.player-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 18px; margin-top: 22px; }
+.player-card { border: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; opacity: 0; animation: player-card-in 320ms var(--ease) forwards; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes player-card-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.player-card-portrait { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: center; background: var(--bg); }
+.player-card-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.player-card-num { position: absolute; left: 8px; bottom: 8px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--gold); background: rgba(6, 8, 14, 0.7); padding: 2px 6px; }
+.player-card-body { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
+.player-card-name { font-weight: 700; font-size: 15px; }
+.player-card-name a { color: inherit; }
+.player-card-line { display: flex; align-items: center; gap: 8px; }
+.player-card-key { font-size: 9px; letter-spacing: 0.2em; color: var(--text-3); flex: 0 0 56px; }
+.player-card-value { font-size: 12px; color: var(--text-2); }
+.player-card-quote { margin: 4px 0 0; padding-left: 10px; border-left: 2px solid var(--gold); font-size: 13px; color: var(--text); font-style: italic; }
+.player-card-bio { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+
+.avatar.avatar-tbd { border-style: dotted; opacity: 0.4; background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .roster-backdrop, .roster-modal { transition: none; }
+  .player-card { animation: none; opacity: 1; }
+  .team-card:hover, .team-card:focus-visible { transform: none; }
+}

@@ -19,6 +19,7 @@ const {
   teamRows,
   TEAM_COLUMNS,
   playerRows,
+  playerColumns,
   teamOptions,
   saveSchedule,
   saveTeams,
@@ -27,7 +28,7 @@ const {
   eventTeamRows,
   saveEventTeams,
 } = await import('./site-admin.js');
-const { TEAMS, MATCHES, PLAYERS, TEAM_META, matchesFor, tournament, setPlayerAvatar, playerAvatar, playerIdByIgn, createTournament } = await import('./data.js');
+const { TEAMS, MATCHES, PLAYERS, TEAM_META, PLAYER_PROFILES, matchesFor, tournament, setPlayerAvatar, playerAvatar, playerIdByIgn, createTournament, teamLogo } = await import('./data.js');
 
 const PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -115,6 +116,79 @@ test('player rows carry photos and savePlayers stores them', () => {
   }
 });
 
+test('team and player social links round trip through the sheets', async () => {
+  const keys = ['twitch', 'instagram', 'twitter'];
+  for (const columns of [TEAM_COLUMNS, playerColumns()]) {
+    for (const key of keys) {
+      const column = columns.find((entry) => entry.key === key);
+      assert.equal(column.type, 'link');
+      assert.ok(!column.required);
+      assert.equal(column.validate(''), null);
+      assert.ok(column.validate('<link>'));
+    }
+  }
+  assert.equal(teamRows().find((row) => row.id === 1).twitch, 'twitch.tv/tripletsahurs');
+  assert.equal(playerRows().find((row) => row.id === 42).twitch, 'twitch.tv/jarebeartv');
+  for (const [rows, save, id, storedKey, getter] of [
+    [teamRows, saveTeams, 1, 'teamEdits', 'teamSocials'],
+    [playerRows, savePlayers, 42, 'playerEdits', 'playerSocials'],
+  ]) {
+    for (const key of keys) {
+      const original = rows().find((row) => row.id === id);
+      const changed = save(diff(original, key, '  example.com/changed  '));
+      assert.equal(changed.ok, true);
+      assert.equal(changed.rows.find((row) => row.id === id)[key], 'example.com/changed');
+      assert.equal(rows().find((row) => row.id === id)[key], 'example.com/changed');
+      assert.equal(JSON.parse(storage.get('star-tournaments-demo-v2'))[storedKey][id][key], 'example.com/changed');
+      const reloaded = await import(`./data.js?social-${storedKey}-${key}`);
+      assert.equal(reloaded[getter](id)[key], 'example.com/changed');
+      const invalid = save(diff(rows().find((row) => row.id === id), key, '<link>'));
+      assert.equal(invalid.ok, false);
+      assert.ok(invalid.errors[String(id)]);
+      const cleared = save(diff(rows().find((row) => row.id === id), key, ''));
+      assert.equal(cleared.ok, true);
+      assert.equal(cleared.rows.find((row) => row.id === id)[key], '');
+      const clearedReload = await import(`./data.js?social-cleared-${storedKey}-${key}`);
+      assert.equal(clearedReload[getter](id)[key], '');
+      if (getter === 'playerSocials') assert.ok(!Object.hasOwn(clearedReload.PLAYER_SOCIALS[id], key));
+      assert.equal(save(diff(rows().find((row) => row.id === id), key, original[key])).ok, true);
+    }
+  }
+  const team = { name: 'Social Team', captain: 'Captain', founded: 'SEP 19 2026', region: 'NA', twitch: 'twitch.tv/newteam' };
+  const player = { ign: 'Social Player', teamId: 0, twitter: 'twitter.com/newplayer' };
+  const add = (row) => ({ updated: [], added: [{ rid: 'new-social', row }], removed: [] });
+  for (const [save, row] of [[saveTeams, team], [savePlayers, player]]) {
+    const invalid = save(add({ ...row, instagram: '<bad>' }));
+    assert.equal(invalid.ok, false);
+    assert.ok(invalid.errors['new-social']);
+    assert.equal(save(add(row)).ok, true);
+  }
+  const teamId = teamRows().find((row) => row.name === team.name).id;
+  const pid = playerRows().find((row) => row.ign === player.ign).id;
+  const reloaded = await import('./data.js?social-created');
+  assert.equal(reloaded.teamSocials(teamId).twitch, team.twitch);
+  assert.equal(reloaded.playerSocials(pid).twitter, player.twitter);
+  assert.deepEqual(reloaded.playerSocials(-1), { twitch: '', instagram: '', twitter: '' });
+  assert.deepEqual(reloaded.teamSocials(-1), { twitch: '', instagram: '', twitter: '' });
+  assert.equal(reloaded.hasSocials(reloaded.playerSocials(-1)), false);
+});
+
+test('social links escape attributes and render unsafe handles as text', async () => {
+  const { socialLinks } = await import('./ui-kit.js');
+  assert.equal(socialLinks({}), '');
+  const html = socialLinks({ twitch: 'twitch.tv/test?a=1&b=2', instagram: 'https://instagram.com/test', twitter: 'HTTP://x.com/test' }, { label: 'Team "one"', size: 12 });
+  assert.match(html, /href="https:\/\/twitch.tv\/test\?a=1&amp;b=2"/);
+  assert.match(html, /href="https:\/\/instagram.com\/test"/);
+  assert.match(html, /href="HTTP:\/\/x.com\/test"/);
+  assert.match(html, /aria-label="Team &quot;one&quot;"/);
+  assert.equal((html.match(/rel="noopener noreferrer"/g) || []).length, 3);
+  for (const value of ['bad link', 'bad"link', "bad'link", 'bad\nlink']) {
+    assert.doesNotMatch(socialLinks({ twitch: value }), /<a\b/);
+  }
+  assert.match(socialLinks({ twitch: '<bad "link">' }), /&lt;bad &quot;link&quot;&gt;/);
+  assert.doesNotMatch(socialLinks({ twitch: 'javascript:alert(1)' }), /href="javascript:/);
+});
+
 test('team rows carry the leader photo as a derived column', () => {
   const team = teamRows()[0];
   assert.equal(saveTeams(diff(team, 'captain', PLAYERS[1][0])).ok, true);
@@ -122,7 +196,7 @@ test('team rows carry the leader photo as a derived column', () => {
   assert.ok(pid);
   assert.equal(setPlayerAvatar(pid, PHOTO).ok, true);
   assert.equal(teamRows()[0].leaderPhoto, PHOTO);
-  assert.deepEqual(TEAM_COLUMNS[0], { key: 'leaderPhoto', label: 'Leader', type: 'image', width: 92, readOnly: true, derived: true });
+  assert.deepEqual(TEAM_COLUMNS[1], { key: 'leaderPhoto', label: 'Leader', type: 'image', width: 92, readOnly: true, derived: true });
   assert.equal(setPlayerAvatar(pid, '').ok, true);
   assert.equal(saveTeams(diff(teamRows()[0], 'captain', team.captain)).ok, true);
 });
@@ -252,4 +326,47 @@ test('tournament details allow clearing optional prize and dates', () => {
   assert.equal(saveDetails(code, diff(rows[1], 'value', '0')).ok, true);
   for (const value of ['-1', '1.5', 'abc', ',']) assert.equal(saveDetails(code, diff(rows[1], 'value', value)).ok, false);
   assert.match(rows[2].check('<date>'), /no < or >/);
+});
+
+test('the players sheet round trips rank, quote and about', () => {
+  const columns = playerColumns();
+  const [rank, quote, about] = ['rank', 'quote', 'bio'].map((key) => columns.find((column) => column.key === key));
+  assert.deepEqual([rank.label, quote.label, about.label], ['Rank', 'Quote', 'About']);
+  assert.equal(columns.indexOf(rank), columns.findIndex((column) => column.key === 'twitter') + 1);
+  const seeded = playerRows().find((row) => row.id === 13);
+  for (const key of ['rank', 'quote', 'bio']) assert.equal(seeded[key], PLAYER_PROFILES[13][key]);
+  const result = savePlayers(diff(seeded, 'rank', 'Immortal 1'));
+  assert.equal(result.ok, true);
+  assert.equal(result.rows.find((row) => row.id === 13).rank, 'Immortal 1');
+  assert.equal(playerRows().find((row) => row.id === 13).rank, 'Immortal 1');
+  assert.equal(JSON.parse(storage.get('star-tournaments-demo-v2')).playerEdits['13'].rank, 'Immortal 1');
+  assert.equal(quote.validate('x'.repeat(90)), null);
+  assert.equal(quote.validate('x'.repeat(91)), 'keep it under 90 characters');
+  assert.equal(about.validate('x'.repeat(140)), null);
+  assert.equal(about.validate('x'.repeat(141)), 'keep it under 140 characters');
+  for (const column of [rank, quote, about]) {
+    assert.ok(!column.required);
+    assert.equal(column.validate(''), null);
+    assert.match(column.validate('<rank>'), /no < or >/);
+  }
+  assert.equal(savePlayers(diff(playerRows().find((row) => row.id === 13), 'rank', seeded.rank)).ok, true);
+});
+
+test('the teams sheet round trips a logo', () => {
+  assert.deepEqual(TEAM_COLUMNS[0], { key: 'logo', label: 'Logo', type: 'image', width: 92 });
+  assert.equal(teamRows().find((row) => row.id === 2).logo, '');
+  const result = saveTeams(diff(teamRows().find((row) => row.id === 2), 'logo', PHOTO));
+  assert.equal(result.ok, true);
+  assert.equal(result.rows.find((row) => row.id === 2).logo, PHOTO);
+  assert.equal(teamRows().find((row) => row.id === 2).logo, PHOTO);
+  assert.equal(teamLogo(2), PHOTO);
+  assert.equal(JSON.parse(storage.get('star-tournaments-demo-v2')).teamLogos['2'], PHOTO);
+  const invalid = saveTeams(diff(teamRows().find((row) => row.id === 2), 'logo', 'not an image'));
+  assert.equal(invalid.ok, false);
+  assert.ok(invalid.errors['2']);
+  assert.equal(teamLogo(2), PHOTO);
+  const cleared = saveTeams(diff(teamRows().find((row) => row.id === 2), 'logo', ''));
+  assert.equal(cleared.ok, true);
+  assert.equal(cleared.rows.find((row) => row.id === 2).logo, '');
+  assert.equal(teamLogo(2), '');
 });

@@ -20,7 +20,7 @@ along than the application side, and that shapes the order.
 | Web server | Plain Node `http`, one process, no TLS, no compression, no cache headers, no request limits, no structured logs. | Container image, HTTPS at the edge, security headers, gzip, static caching, request logging, graceful shutdown, health checks wired to the platform. |
 | Secrets | `.env` (gitignored) with the MySQL password and X API tokens. | A secrets manager or the host's encrypted environment. Rotate the X bearer token before first live run. |
 | Collector | Runs inside the web process when `SOCIAL_SCHEDULER=1`, or by hand. Fixture provider only so far. | A separate scheduled job with its own budget alert. First live X run is `--provider x --dry-run`, then `--budget 1`. |
-| Tests | 64 `node:test` cases, 25 smoke assertions, and the 31-step scripted browser QA in `qa/sheet-qa.mjs` with screenshot receipts. | Run them in CI on every push, including the browser QA against a MySQL service container. |
+| Tests | 72 `node:test` cases, 25 smoke assertions, and the 43-step scripted browser QA in `qa/sheet-qa.mjs` with screenshot receipts. | Run them in CI on every push, including the browser QA against a MySQL service container. |
 | Deployment | None. No Dockerfile, no CI workflow, no hosting account, no domain. | Everything in phase 2 below. |
 | Front end | Desktop only (`body { min-width: 1100px }`), fonts from Google Fonts, free text rejects `<` and `>` instead of escaping at render, no 404 route. | Responsive layout for phones, self-hosted fonts, escape at render everywhere, a not-found page, Open Graph tags, a privacy note for collected social data. |
 
@@ -42,8 +42,10 @@ pages do not change again.
    in `ui/data.js`, which map onto `sp_register_team` and a delete, with the
    same guards the UI enforces (bracket capacity, and no dropping a team that
    has already played).
-1b. **Player photos.** They are `data:` URLs in `localStorage` today, capped at
-   96 x 96 and 200 KB by `setPlayerAvatar`. Production needs an upload route
+1b. **Player photos and team logos.** They are `data:` URLs in `localStorage`
+   today, capped at 96 x 96 and 200 KB by `setPlayerAvatar` and `setTeamLogo`.
+   Team logos map onto `Teams.logo_url`, which layer 19 already defines.
+   Production needs an upload route
    that stores the file in object storage and writes a URL to
    `Players.photo_url` (a new column, or reuse `Teams.logo_url`'s pattern from
    layer 19). Validate the content type server side, strip EXIF, cap the

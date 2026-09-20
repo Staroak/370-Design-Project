@@ -1,8 +1,8 @@
 // Star Tournaments · views + hash router.
 
-import { GAMES, TOURNAMENTS, MATCHES, TEAMS, PLAYERS, tftStandings, tournament, matchesFor, match, competitorAvatar, datesLabel, prizeLabel, prizeAmount } from './data.js';
+import { GAMES, TOURNAMENTS, MATCHES, TEAMS, PLAYERS, tftStandings, tournament, matchesFor, match, competitorAvatar, datesLabel, prizeLabel, prizeAmount, fieldTeamIds, playerIdByIgn } from './data.js';
 import { startStarfield } from './starfield.js';
-import { STAR, glyph, starRule, plainHead, gameTabs, avatarHtml } from './ui-kit.js';
+import { STAR, glyph, starRule, plainHead, gameTabs, avatarHtml, rosterOverlayHtml, wireRosterOverlay } from './ui-kit.js';
 import * as pages from './pages.js';
 import { renderAdmin } from './admin.js';
 import { renderConsole } from './console.js';
@@ -153,11 +153,15 @@ function matchCell(m) {
   const lbl = matchLabel(m);
   if (!m.sides && !m.solo && !m.lobby) {
     const names = [0, 1].map((i) => (m.hint || '').split(' vs ')[i] || 'TBD');
+    // A slot with no competitor yet gets a blank tile, never a 'TB' monogram.
+    const tile = (name) => (name === 'TBD'
+      ? '<span class="avatar avatar-tbd" style="--avatar: 30px" aria-hidden="true"></span>'
+      : avatarHtml({ src: competitorAvatar(name), name, size: 30, dim: true }));
     return `
       <div class="mcell">
-        <div class="mcell-side lose">${avatarHtml({ src: competitorAvatar(names[0]), name: names[0], size: 30, dim: true })}<div class="mcell-name">${names[0]}</div><div class="mcell-score">–</div></div>
+        <div class="mcell-side lose">${tile(names[0])}<div class="mcell-name">${names[0]}</div><div class="mcell-score">–</div></div>
         <div class="mcell-rule"></div>
-        <div class="mcell-side lose">${avatarHtml({ src: competitorAvatar(names[1]), name: names[1], size: 30, dim: true })}<div class="mcell-name">${names[1]}</div><div class="mcell-score">–</div></div>
+        <div class="mcell-side lose">${tile(names[1])}<div class="mcell-name">${names[1]}</div><div class="mcell-score">–</div></div>
         <div class="mcell-foot">${lbl.long} · ${m.time}</div>
       </div>`;
   }
@@ -364,7 +368,29 @@ function renderEvent(code, titleOverride) {
   if (t.format === 'points') body = renderPoints(t.code);
   else if (t.format === 'series') body = renderSeries(t);
   else body = renderElim(t);
-  view.innerHTML = pageHead(t, titleOverride) + body;
+  let field = '';
+  let overlay = '';
+  const teamIds = t.format === 'elim' ? fieldTeamIds(code) : [];
+  if (t.format === 'elim') {
+    if (teamIds.length) {
+      field = `<div class="team-card-grid">${teamIds.map((id, index) => pages.teamCardFor(id, index)).join('')}</div>`;
+      overlay = rosterOverlayHtml();
+    } else {
+      field = '<p>No teams registered yet. They appear here as they sign up.</p>';
+    }
+  } else {
+    const igns = [...new Set(matchesFor(code).flatMap((m) => (t.format === 'points' ? m.lobby || [] : m.solo || []).map(([ign]) => ign)))];
+    field = `<div class="player-card-grid">${igns.map((ign, index) =>
+      pages.playerCardFor({ id: playerIdByIgn(ign), ign, index })).join('')}</div>`;
+  }
+  view.innerHTML = pageHead(t, titleOverride) + body + `
+    <div class="rise rise-3" style="margin-top: 42px;">
+      <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">
+        ${t.format === 'elim' ? 'TEAMS' : 'PLAYERS'} IN THIS TOURNAMENT ${starRule()}
+      </div>
+      ${field}
+    </div>` + overlay;
+  if (overlay) wireRosterOverlay(view, pages.resolveTeamRoster);
 }
 
 /* ---------- match page ---------- */
@@ -622,11 +648,12 @@ function route() {
 
   if (page === 'event' && arg) { setNav('events'); renderEvent(arg); }
   else if (page === 'match' && arg) { setNav('matches'); renderMatch(arg); }
-  else if (page === 'team' && arg) { setNav('rosters'); pages.renderTeam(view, arg); }
+  else if (page === 'team' && arg) { setNav('teams'); pages.renderTeam(view, arg); }
   else if (page === 'player' && arg) { setNav('players'); pages.renderPlayer(view, arg); }
   else if (page === 'matches') { setNav('matches'); renderMatches(arg); }
   else if (page === 'standings') { setNav('standings'); renderStandings(arg); }
-  else if (page === 'rosters') { setNav('rosters'); pages.renderRosters(view, arg); }
+  else if (page === 'teams') { setNav('teams'); pages.renderTeams(view, arg); }
+  else if (page === 'rosters') { location.replace('#/teams' + (arg ? '/' + arg : '')); return; }
   else if (page === 'players') { setNav('players'); pages.renderPlayers(view, arg); }
   else if (page === 'me' && arg === 'profile') { setNav(''); pages.renderProfile(view); }
   else if (page === 'me' && arg === 'history') { setNav(''); pages.renderHistory(view); }

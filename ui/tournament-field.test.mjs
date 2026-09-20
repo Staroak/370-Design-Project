@@ -10,6 +10,16 @@ globalThis.localStorage = {
 
 const d = await import('./data.js');
 
+test('the public field resolves for registered and for completed tournaments', () => {
+  assert.deepEqual(d.fieldTeamIds('SS'), d.tournament('SS').field);
+  assert.equal(d.tournament('CC').field, undefined);
+  const recorded = [...new Set(d.matchesFor('CC').flatMap((m) => m.sides.map(([id]) => id)))];
+  assert.equal(recorded.length, 8);
+  assert.deepEqual(d.fieldTeamIds('CC'), recorded);
+  const { code } = d.createTournament({ name: 'Spec Empty Public Field' });
+  assert.deepEqual(d.fieldTeamIds(code), []);
+});
+
 test('a tournament can be created with only a name', () => {
   const result = d.createTournament({ name: 'Spec Only Name' });
   assert.equal(result.ok, true);
