@@ -10,11 +10,15 @@
   "scripts": {
     "serve": "node ui/serve.mjs",
     "smoke": "node ui/smoke.mjs",
+    "qa": "node qa/sheet-qa.mjs",
     "test": "node --test \"tools/**/*.test.mjs\" \"ui/**/*.test.mjs\"",
     "import:effloresce": "node tools/import_effloresce.mjs",
     "collect": "node tools/social/collect.mjs"
   },
   "dependencies": {
     "mysql2": "^3.24.3"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.11.0"
   }
 }

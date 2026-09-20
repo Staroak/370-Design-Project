@@ -10,6 +10,7 @@ import {
   undoPlayerCheckIn,
   checkInTeam,
   undoTeam,
+  datesLabel,
 } from './data.js';
 import { STAR, glyph, starRule, plainHead } from './ui-kit.js';
 
@@ -58,7 +59,7 @@ function eventSelector(events, selected) {
           >${esc(event.name)}</button>
         `).join('')}
         <span class="mono" style="font-size: 10px; color: var(--text-2); letter-spacing: 0.16em;">
-          ${esc(selected.name)} &middot; ${eventStatus(selected)} &middot; ${esc(selected.dates)}
+          ${esc(selected.name)} &middot; ${eventStatus(selected)} &middot; ${esc(datesLabel(selected))}
         </span>
       </div>
     </div>`;
@@ -180,7 +181,7 @@ function checkinTable(event, summary, eventCheckins) {
       <div class="t-head" style="grid-template-columns: 44px 56px minmax(0, 1fr) 240px 240px; margin-top: 20px;">
         <div></div><div>SEED</div><div>TEAM</div><div>PROGRESS</div><div class="right">ACTION</div>
       </div>
-      ${summary.teams.map((team, index) => teamBlock(team, index, eventCheckins)).join('')}
+      ${summary.teams.length ? summary.teams.map((team, index) => teamBlock(team, index, eventCheckins)).join('') : '<p class="sheet-note">No teams registered yet. Register them on this tournament\'s Teams tab.</p>'}
       ${allReady ? `<div class="confirm">${STAR(11)}ALL COMPETITORS CHECKED IN &middot; READY FOR MATCH START</div>` : ''}
     </div>`;
 }

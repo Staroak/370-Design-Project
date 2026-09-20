@@ -12,15 +12,16 @@ export const TEAMS = {
   8: 'Roku Nana',
 };
 
+// leaderId identifies the player whose photo represents the team; a captain name matching an IGN takes precedence.
 export const TEAM_META = {
-  1: { captain: 'milkteaboards', founded: 'OCT 08 2025', region: 'NA' },
-  2: { captain: 'almondfps', founded: 'OCT 15 2025', region: 'NA' },
-  3: { captain: 'kaleiydo', founded: 'OCT 22 2025', region: 'NA' },
-  4: { captain: 'ttinybones', founded: 'OCT 29 2025', region: 'NA' },
-  5: { captain: 'hamouduh', founded: 'NOV 05 2025', region: 'NA' },
-  6: { captain: 'daeunnie', founded: 'NOV 12 2025', region: 'NA' },
-  7: { captain: 'oniaura', founded: 'NOV 19 2025', region: 'NA' },
-  8: { captain: 'jarebeartv', founded: 'NOV 26 2025', region: 'NA' },
+  1: { captain: 'milkteaboards', founded: 'OCT 08 2025', region: 'NA', leaderId: 1 },
+  2: { captain: 'almondfps', founded: 'OCT 15 2025', region: 'NA', leaderId: 6 },
+  3: { captain: 'kaleiydo', founded: 'OCT 22 2025', region: 'NA', leaderId: 11 },
+  4: { captain: 'ttinybones', founded: 'OCT 29 2025', region: 'NA', leaderId: 21 },
+  5: { captain: 'hamouduh', founded: 'NOV 05 2025', region: 'NA', leaderId: 23 },
+  6: { captain: 'daeunnie', founded: 'NOV 12 2025', region: 'NA', leaderId: 34 },
+  7: { captain: 'oniaura', founded: 'NOV 19 2025', region: 'NA', leaderId: 35 },
+  8: { captain: 'jarebeartv', founded: 'NOV 26 2025', region: 'NA', leaderId: 42 },
 };
 
 const SEED_TEAM_NAMES = { ...TEAMS };
@@ -333,14 +334,18 @@ function emptyStore() {
   return {
     results: {},
     created: [],
+    newTeams: [],
+    newPlayers: [],
     creators: null,
     creatorAssignments: null,
     playerCheckins: {},
     streams: {},
     eventEdits: {},
+    eventFields: {},
     matchTimes: {},
     teamEdits: {},
     playerEdits: {},
+    playerAvatars: {},
   };
 }
 
@@ -348,14 +353,18 @@ function cleanStore(value) {
   return {
     results: value && value.results && typeof value.results === 'object' ? value.results : {},
     created: Array.isArray(value && value.created) ? value.created : [],
+    newTeams: Array.isArray(value && value.newTeams) ? value.newTeams : [],
+    newPlayers: Array.isArray(value && value.newPlayers) ? value.newPlayers : [],
     creators: Array.isArray(value && value.creators) ? value.creators : null,
     creatorAssignments: Array.isArray(value && value.creatorAssignments) ? value.creatorAssignments : null,
     playerCheckins: value && value.playerCheckins && typeof value.playerCheckins === 'object' ? value.playerCheckins : {},
     streams: value && value.streams && typeof value.streams === 'object' ? value.streams : {},
     eventEdits: value && value.eventEdits && typeof value.eventEdits === 'object' ? value.eventEdits : {},
+    eventFields: value && value.eventFields && typeof value.eventFields === 'object' ? value.eventFields : {},
     matchTimes: value && value.matchTimes && typeof value.matchTimes === 'object' ? value.matchTimes : {},
     teamEdits: value && value.teamEdits && typeof value.teamEdits === 'object' ? value.teamEdits : {},
     playerEdits: value && value.playerEdits && typeof value.playerEdits === 'object' ? value.playerEdits : {},
+    playerAvatars: value && value.playerAvatars && typeof value.playerAvatars === 'object' ? value.playerAvatars : {},
   };
 }
 
@@ -374,8 +383,10 @@ const playerCheckins = store.playerCheckins;
 function saveStore() {
   try {
     if (globalThis.localStorage) globalThis.localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    return true;
   } catch {
     // Storage can be blocked; the mutable arrays still carry this session.
+    return false;
   }
 }
 
@@ -492,7 +503,8 @@ export function saveEventEdit(code, fields) {
   if (!event) return { ok: false, error: 'event not found' };
 
   const name = String(fields && fields.name || '').trim();
-  const prizeRaw = String(fields && fields.prize || '').replace(/[,\s]/g, '');
+  const prizeText = String(fields?.prize ?? '').trim();
+  const prizeRaw = prizeText.replace(/[,\s]/g, '');
   const prizeNumber = Number(prizeRaw);
   const dates = String(fields && fields.dates || '').trim();
   const note = String(fields && fields.note || '').trim();
@@ -500,15 +512,14 @@ export function saveEventEdit(code, fields) {
   const championPrize = String(fields && fields.championPrize || '').trim();
   if (hasAngleText([name, dates, note, championMeta, championPrize])) return { ok: false, error: 'text cannot contain < or >' };
   if (!name) return { ok: false, error: 'name required' };
-  if (!Number.isInteger(prizeNumber) || prizeNumber < 0) return { ok: false, error: 'prize must be a nonnegative number' };
-  if (!dates) return { ok: false, error: 'dates required' };
+  if (prizeText && (!prizeRaw || !Number.isInteger(prizeNumber) || prizeNumber < 0)) return { ok: false, error: 'prize must be a nonnegative number' };
 
   const dateTokens = dates.split(/\s+/);
   const saved = {
     name,
-    prize: prizeNumber.toLocaleString('en-US'),
+    prize: prizeText ? prizeNumber.toLocaleString('en-US') : '',
     dates,
-    month: `${dateTokens[0]} ${dateTokens[dateTokens.length - 1]}`,
+    month: dates ? `${dateTokens[0]} ${dateTokens[dateTokens.length - 1]}` : '',
     note,
     championMeta,
     championPrize,
@@ -554,6 +565,46 @@ export function saveTeamEdit(teamId, fields) {
   return { ok: true };
 }
 
+export function createTeam({ name, captain, founded, region }) {
+  name = String(name || '').trim();
+  captain = String(captain || '').trim();
+  founded = String(founded || '').trim();
+  region = String(region || '').trim();
+  if (hasAngleText([name, captain, founded, region])) return { ok: false, error: 'text cannot contain < or >' };
+  if (!name) return { ok: false, error: 'name required' };
+  if (!captain || !founded || !region) return { ok: false, error: 'all fields required' };
+  if (Object.values(TEAMS).some((otherName) => String(otherName).toLowerCase() === name.toLowerCase())) return { ok: false, error: 'team name already in use' };
+
+  const id = Math.max(0, ...Object.keys(TEAMS).map(Number)) + 1;
+  TEAMS[id] = name;
+  TEAM_META[id] = { captain, founded, region, leaderId: null };
+  store.newTeams.push({ id, name, captain, founded, region });
+  saveStore();
+  return { ok: true, id };
+}
+
+export function createPlayer({ ign, teamId, jersey }) {
+  ign = String(ign || '').trim();
+  if (hasAngleText([ign])) return { ok: false, error: 'text cannot contain < or >' };
+  if (!ign) return { ok: false, error: 'ign required' };
+  if (Object.values(PLAYERS).some((player) => String(player[0]).toLowerCase() === ign.toLowerCase())) return { ok: false, error: 'ign already in use' };
+  teamId = Number(teamId);
+  if (teamId !== 0 && !Object.hasOwn(TEAMS, teamId)) return { ok: false, error: 'team not found' };
+  if (teamId > 0) {
+    jersey = Number(jersey);
+    if (!Number.isInteger(jersey) || jersey < 1 || jersey > 99) return { ok: false, error: 'jersey must be 1 to 99' };
+    if (Object.values(PLAYERS).some((player) => player[1] === teamId && player[2] === jersey)) return { ok: false, error: 'jersey already taken on that team' };
+  } else {
+    jersey = 0;
+  }
+
+  const id = Math.max(0, ...Object.keys(PLAYERS).map(Number)) + 1;
+  PLAYERS[id] = [ign, teamId, jersey];
+  store.newPlayers.push({ id, ign, teamId, jersey });
+  saveStore();
+  return { ok: true, id };
+}
+
 export function savePlayerEdit(pid, fields) {
   const id = Number(pid);
   const player = PLAYERS[id];
@@ -580,6 +631,64 @@ export function savePlayerEdit(pid, fields) {
   return { ok: true };
 }
 
+export function playerAvatar(pid) {
+  return store.playerAvatars[String(Number(pid))] || '';
+}
+
+export function playerIdByIgn(ign) {
+  const key = String(ign || '').toLowerCase();
+  const hit = Object.entries(PLAYERS).find(([, player]) => String(player[0]).toLowerCase() === key);
+  return hit ? Number(hit[0]) : null;
+}
+
+export function teamLeader(teamId) {
+  return String(TEAM_META[Number(teamId)]?.captain || '');
+}
+
+export function teamLeaderId(teamId) {
+  const id = Number(teamId);
+  if (!TEAMS[id]) return null;
+  const captain = playerIdByIgn(TEAM_META[id]?.captain);
+  if (captain) return captain;
+  const leaderId = TEAM_META[id]?.leaderId;
+  if (PLAYERS[leaderId]) return Number(leaderId);
+  const jerseyOne = Object.entries(PLAYERS).find(([, player]) => player[1] === id && player[2] === 1);
+  return jerseyOne ? Number(jerseyOne[0]) : null;
+}
+
+export function teamAvatar(teamId) {
+  const pid = teamLeaderId(teamId);
+  return pid ? playerAvatar(pid) : '';
+}
+
+export function competitorAvatar(side) {
+  if (typeof side === 'number') return String(teamAvatar(side));
+  if (typeof side !== 'string') return '';
+  const team = Object.entries(TEAMS).find(([, name]) => String(name).toLowerCase() === side.toLowerCase());
+  if (team) return String(teamAvatar(Number(team[0])));
+  const pid = playerIdByIgn(side);
+  return pid ? String(playerAvatar(pid)) : '';
+}
+
+export function setPlayerAvatar(pid, dataUrl) {
+  const id = Number(pid);
+  if (!PLAYERS[id]) return { ok: false, error: 'player not found' };
+  const value = String(dataUrl || '');
+  if (value && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return { ok: false, error: 'that is not an image file' };
+  if (value.length > 200000) return { ok: false, error: 'that photo is too big, use a smaller image' };
+  const key = String(id);
+  const hadPrevious = Object.hasOwn(store.playerAvatars, key);
+  const previous = store.playerAvatars[key];
+  if (value === '') delete store.playerAvatars[key];
+  else store.playerAvatars[key] = value;
+  if (!saveStore()) {
+    if (hadPrevious) store.playerAvatars[key] = previous;
+    else delete store.playerAvatars[key];
+    return { ok: false, error: 'browser storage is full, remove a photo and try again' };
+  }
+  return { ok: true };
+}
+
 function persistCreators() {
   store.creators = CREATORS.map((creator) => ({ ...creator }));
   store.creatorAssignments = CREATOR_ASSIGNMENTS.map((assignment) => ({ ...assignment }));
@@ -588,6 +697,60 @@ function persistCreators() {
 
 function eventMatches(code) {
   return MATCHES.filter((m) => m.t === code);
+}
+
+export function datesLabel(t) {
+  return t.dates ? t.dates : 'DATES TBD';
+}
+
+export function prizeLabel(t) {
+  return t.prize ? `${t.prize} POOL` : 'PRIZE POOL TBD';
+}
+
+export function prizeAmount(t) {
+  return t.prize ? t.prize : '–';
+}
+
+export function eventCapacity(code) {
+  const t = tournament(code);
+  return t?.format === 'elim' ? 2 ** Math.max(...eventMatches(code).map((m) => m.round)) : 0;
+}
+
+function fieldNote(t) {
+  const n = (t.field || []).length;
+  const cap = eventCapacity(t.code);
+  if (n === 0) return 'No teams registered yet';
+  return n < cap ? `${n} of ${cap} teams registered` : `${cap} teams registered`;
+}
+
+export function registerTeam(code, teamId) {
+  const event = tournament(code);
+  if (!event || event.format !== 'elim' || !Array.isArray(event.field)) return { ok: false, error: 'teams cannot be changed on this tournament' };
+  const id = Number(teamId);
+  if (!Object.hasOwn(TEAMS, id)) return { ok: false, error: 'team not found' };
+  if (event.field.includes(id)) return { ok: false, error: 'that team is already registered' };
+  const cap = eventCapacity(code);
+  if (event.field.length >= cap) return { ok: false, error: `this bracket holds ${cap} teams` };
+  event.field.push(id);
+  store.eventFields[code] = [...event.field];
+  if (!store.eventEdits[code]?.note) event.note = fieldNote(event);
+  saveStore();
+  reconcileElimTournaments();
+  return { ok: true };
+}
+
+export function unregisterTeam(code, teamId) {
+  const event = tournament(code);
+  if (!event || event.format !== 'elim' || !Array.isArray(event.field)) return { ok: false, error: 'teams cannot be changed on this tournament' };
+  const id = Number(teamId);
+  if (!event.field.includes(id)) return { ok: false, error: 'that team is not registered' };
+  if (eventMatches(code).some((m) => m.sides?.some(([side]) => side === id))) return { ok: false, error: 'that team has already played, its results would be lost' };
+  event.field.splice(event.field.indexOf(id), 1);
+  store.eventFields[code] = [...event.field];
+  if (!store.eventEdits[code]?.note) event.note = fieldNote(event);
+  saveStore();
+  reconcileElimTournaments();
+  return { ok: true };
 }
 
 function sessionLong(t, m) {
@@ -636,7 +799,7 @@ function reconcileElimTournaments() {
       if (!edit.note) t.note = 'Champion · ' + t.champion;
     } else if (anyPlayed) {
       t.status = 'live';
-      t.note = 'In progress';
+      if (!store.eventEdits[t.code]?.note) t.note = 'In progress';
     }
 
     ms.filter((m) => m.round > 1 && !m.sides).forEach((m) => {
@@ -645,10 +808,26 @@ function reconcileElimTournaments() {
         m.hint = feeders.map((x) => TEAMS[x.sides[0][0]]).join(' vs ');
       }
     });
+    const field = Array.isArray(t.field) ? t.field : [];
+    const cap = eventCapacity(t.code);
+    const r1 = ms.filter((m) => m.round === 1).sort((a, b) => a.slot - b.slot);
+    if (field.length === cap && cap > 0) {
+      r1.forEach((m, i) => { if (!m.sides) m.hint = `${TEAMS[field[i]]} vs ${TEAMS[field[cap - 1 - i]]}`; });
+    } else {
+      r1.forEach((m) => { if (!m.sides) delete m.hint; });
+    }
   });
 }
 
 function applyOverrides() {
+  store.newTeams.forEach((t) => {
+    TEAMS[t.id] = t.name;
+    TEAM_META[t.id] = { captain: t.captain, founded: t.founded, region: t.region, leaderId: null };
+  });
+  store.newPlayers.forEach((p) => {
+    PLAYERS[p.id] = [p.ign, Number(p.teamId), Number(p.jersey)];
+  });
+
   if (Array.isArray(store.creators)) {
     CREATORS.length = 0;
     CREATORS.push(...store.creators.map((creator) => ({
@@ -719,6 +898,14 @@ function applyOverrides() {
     if (m) m.time = String(time || '');
   });
 
+  Object.entries(store.eventFields).forEach(([code, ids]) => {
+    const t = TOURNAMENTS.find((x) => x.code === code);
+    if (t && t.format === 'elim' && Array.isArray(ids)) {
+      t.field = ids.map(Number);
+      if (!store.eventEdits[code]?.note) t.note = fieldNote(t);
+    }
+  });
+
   reconcileElimTournaments();
 }
 
@@ -774,16 +961,18 @@ function codeForName(name) {
   return `${base}${n}`;
 }
 
-export function createTournament({ name, prize, dates, teams }) {
+export function createTournament({ name, prize = '', dates = '', teams = [] }) {
   const cleanName = String(name || '').trim();
-  const teamIds = (teams || []).map(Number);
-  const prizeNumber = Number(prize);
+  const teamIds = Array.isArray(teams) ? teams.map(Number) : null;
+  const prizeText = String(prize).trim();
+  const prizeNumber = Number(prizeText.replace(/[,\s]/g, ''));
   const cleanDates = String(dates || '').trim();
   if (!cleanName) return { ok: false, error: 'name required' };
-  if (!Number.isFinite(prizeNumber) || prizeNumber < 500) return { ok: false, error: 'prize must be at least 500' };
-  if (!cleanDates) return { ok: false, error: 'dates required' };
-  if (teamIds.length !== 4 || new Set(teamIds).size !== 4 || teamIds.some((id) => !TEAMS[id])) {
-    return { ok: false, error: 'choose four distinct teams' };
+  if (hasAngleText([cleanName, cleanDates])) return { ok: false, error: 'text cannot contain < or >' };
+  if (TOURNAMENTS.some((t) => t.name.toLowerCase() === cleanName.toLowerCase())) return { ok: false, error: 'a tournament with that name already exists' };
+  if (prizeText && (!Number.isInteger(prizeNumber) || prizeNumber < 500)) return { ok: false, error: 'prize pool must be at least 500, or leave it blank' };
+  if (!teamIds || teamIds.length > 4 || new Set(teamIds).size !== teamIds.length || teamIds.some((id) => !Object.hasOwn(TEAMS, id))) {
+    return { ok: false, error: 'those teams are not valid' };
   }
 
   const code = codeForName(cleanName);
@@ -796,13 +985,12 @@ export function createTournament({ name, prize, dates, teams }) {
     format: 'elim',
     formatLabel: 'SINGLE ELIMINATION',
     status: 'upcoming',
-    prize: Math.trunc(prizeNumber).toLocaleString('en-US'),
+    prize: prizeText ? prizeNumber.toLocaleString('en-US') : '',
     dates: cleanDates,
-    month: `${dateTokens[0]} ${dateTokens[dateTokens.length - 1]}`,
+    month: cleanDates ? `${dateTokens[0]} ${dateTokens[dateTokens.length - 1]}` : '',
     size: '4 TEAMS',
     field: teamIds,
     champion: null,
-    note: '4 teams registered',
     glyph: NEW_GLYPHS[store.created.length % NEW_GLYPHS.length],
   };
   const matches = [
@@ -813,6 +1001,7 @@ export function createTournament({ name, prize, dates, teams }) {
 
   TOURNAMENTS.splice(1, 0, tournament);
   MATCHES.push(...matches);
+  if (!store.eventEdits[code]?.note) tournament.note = fieldNote(tournament);
   store.created.push({ tournament, matches });
   saveStore();
   reconcileElimTournaments();
@@ -866,6 +1055,18 @@ export function assignCreator({ creatorId, code, role, rate }) {
     rate: cleanRate,
     status: 'active',
   });
+  persistCreators();
+  return { ok: true };
+}
+
+export function removeCreator(id) {
+  const creatorId = Number(id);
+  const index = CREATORS.findIndex((creator) => creator.id === creatorId);
+  if (index < 0) return { ok: false, error: 'creator not found' };
+  CREATORS.splice(index, 1);
+  for (let i = CREATOR_ASSIGNMENTS.length - 1; i >= 0; i -= 1) {
+    if (CREATOR_ASSIGNMENTS[i].creatorId === creatorId) CREATOR_ASSIGNMENTS.splice(i, 1);
+  }
   persistCreators();
   return { ok: true };
 }

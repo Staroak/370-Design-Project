@@ -1,7 +1,7 @@
 // Star Tournaments · organization admin page.
 
-import { ADMIN } from './data.js';
-import { STAR, plainHead } from './ui-kit.js';
+import { ADMIN, resetDemo } from './data.js';
+import { STAR, plainHead, starRule, scopeBar } from './ui-kit.js';
 
 let activeTab = 'FINANCIALS';
 
@@ -106,13 +106,20 @@ function wireTabs(container) {
 
 export function renderAdmin(container) {
   container.innerHTML = `
-    ${plainHead('Organization Admin', 'V_ORG_FINANCIALS · V_OUTSTANDING_PAYMENTS · V_ORG_MEMBERSHIP · MTB EVENTS ONLY', 'ADMIN · MTB EVENTS')}
-    <div class="tabs rise rise-2">
+    ${plainHead('Organization Admin', 'MONEY IN, MONEY OWED, AND WHO IS ON THE TEAM', 'ADMIN · MTB EVENTS')}
+    ${scopeBar({ kind: 'global', badge: 'SITE WIDE', title: 'Every tournament shares this page', note: 'This dashboard totals every event. To change one event, open it in Tournament Management.' })}
+    <div class="tabs global rise rise-2">
       <button class="tab" type="button" data-tab="FINANCIALS">FINANCIALS</button>
       <button class="tab" type="button" data-tab="OUTSTANDING">OUTSTANDING</button>
       <button class="tab" type="button" data-tab="MEMBERS">MEMBERS</button>
     </div>
-    <div data-admin-panel></div>`;
+    <div data-admin-panel></div>
+    <div class="rise rise-4" style="margin-top: 42px;">
+      <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">DEMO DATA ${starRule()}</div>
+      <p class="sheet-note">Everything you change is stored in this browser only. Reset restores the sample data.</p>
+      <button class="btn-quiet" type="button" data-reset>RESET DEMO DATA</button>
+    </div>`;
+  container.querySelector('[data-reset]').onclick = resetDemo;
   renderPanel(container.querySelector('[data-admin-panel]'));
   wireTabs(container);
 }

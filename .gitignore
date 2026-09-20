@@ -4,3 +4,6 @@
 # Node (for the upcoming frontend phase)
 node_modules/
 dist/
+
+# QA screenshot receipts (regenerate with npm run qa)
+qa/receipts/

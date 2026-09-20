@@ -1,5 +1,26 @@
 // Star Tournaments · shared rendering helpers.
 
+function esc(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+export function avatarHtml({ src = '', name = '', size = 34, dim = false }) {
+  const key = String(name).toLowerCase();
+  const initials = String(name).replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '–';
+  let h = 0;
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const hue = h % 360;
+  const inner = typeof src === 'string' && src.startsWith('data:image/')
+    ? `<img class="avatar-img" src="${esc(src)}" alt="">`
+    : `<span class="avatar-mono" style="--mono-bg: hsl(${esc(hue)} 26% 16%); --mono-fg: hsl(${esc(hue)} 45% 60%)">${esc(initials)}</span>`;
+  return `<span class="avatar${esc(dim ? ' dim' : '')}" style="--avatar: ${esc(size)}px" aria-hidden="true">${inner}</span>`;
+}
+
 export const STAR = (size = 10, color = 'var(--gold)') =>
   `<svg width="${size}" height="${size}" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0 L7.4 4.6 L12 6 L7.4 7.4 L6 12 L4.6 7.4 L0 6 L4.6 4.6 Z" fill="${color}"></path></svg>`;
 
@@ -32,10 +53,11 @@ export function platIcon(kind, size = 12) {
 }
 
 // A simple page header for role/utility pages (no tournament attached).
-export function plainHead(title, meta, session) {
+export function plainHead(title, meta, session, art = '') {
   return `
     <div class="page-head rise">
       <div class="page-head-left">
+        ${typeof art === 'string' && art ? art : ''}
         <div>
           <div class="page-title">${title}</div>
           <div class="page-meta">${meta}</div>
@@ -43,6 +65,17 @@ export function plainHead(title, meta, session) {
       </div>
       ${session ? `<span class="session">${session}</span>` : ''}
     </div>`;
+}
+
+export function scopeBar({ kind, badge, title, note, art = '' }) {
+  return `<div class="scopebar scope-${esc(kind)}">
+    ${art ? `<div class="scopebar-art">${art}</div>` : ''}
+    <div class="scopebar-body">
+      <div class="scopebar-badge mono">${esc(badge)}</div>
+      <div class="scopebar-title">${esc(title)}</div>
+      <div class="scopebar-note">${esc(note)}</div>
+    </div>
+  </div>`;
 }
 
 export function gameTabs(base, active, entries, includeAll = false) {

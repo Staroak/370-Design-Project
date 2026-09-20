@@ -170,34 +170,164 @@ inside the server every 15 minutes.
   `resnapshot_days`).
 - `.env.example` lists every variable.
 
-## Admin editability (Site Editor)
+## Admin structure (as of 2026-09-19)
 
-Everything the audience sees is either derived from data or editable in the mock:
+The admin is tournament-first. Everything an organizer edits lives in one of
+three places, and none of them shows a table, view or procedure name:
 
-- **`#/admin/site` (Site Editor, admin rolebar):** three tabs. EVENTS edits an
-  event's name, prize, dates, note, champion meta/prize copy, and every match
-  time. TEAMS edits name, captain, founded, region (renames propagate into
-  champion records and standings). PLAYERS edits IGN and jersey via search
-  (IGN renames propagate into solo/lobby match rows and champion records).
-- **Derived, so they follow result entry:** TFT standings (`tftStandings()`
-  computes from lobby matches; the old hardcoded table is gone), Rocket League
-  titles and entrants, team region on team pages, footer event/prize totals.
-- **Persistence:** same localStorage store as the ops console, new keys
-  `eventEdits`, `matchTimes`, `teamEdits`, `playerEdits` (all backward
-  compatible; RESET DEMO DATA clears them). Phase 2 maps these to UPDATEs on
-  `Tournament`, `Match`, `Teams`, `Players`.
-- **Input guard:** mutators reject `<` and `>` in free text because several
-  audience renderers interpolate names unescaped; the phase-2 API should
-  escape at render instead.
-- **Fixed along the way:** `reconcileElimTournaments` no longer clobbers seed
-  champion blurbs (Creator Cup and Winter Clash showed "RESULT ENTERED IN THE
-  ADMIN CONSOLE" on every load).
-- **Proof harness:** `node ui/smoke.mjs` (25 assertions) covers the derived
-  standings, mutator validation, rename propagation, and the reconcile fix.
+- **Tournament Management `#/admin/tournaments[/<code>[/<tab>]]`:** a row of
+  side-by-side banner cards, one per tournament plus a dashed "New tournament"
+  card. Picking a card opens that tournament's workspace with Sheets-style
+  tabs: DETAILS (a two-column settings sheet: name, prize pool, dates, note,
+  champion copy; game, format, status, champion and teams are filled in),
+  SCHEDULE (this tournament's sessions and times), RESULTS (the bracket
+  editor from the old Operations console, scoped to this tournament), TEAMS
+  or PLAYERS (its field), CREATORS (its bookings). The New card opens the
+  create panel, which asks for a **name and nothing else** (see "Creating a
+  tournament before the teams exist" below).
+- **Teams & People `#/admin/people[/<tab>]`:** the site-wide lists as sheets:
+  TEAMS, PLAYERS, CREATORS, ASSIGNMENTS. Typing into an empty row creates a
+  team, a player or a creator.
+- **Social Reach `#/admin/social`:** unchanged dashboard; its PLAYERS tab is a
+  read-only sheet.
+- `#/admin/site` and `#/admin/creators` redirect to the pages above.
+  `#/admin/ops` still renders the season-wide results editor but is not in
+  the admin bar. The dashboard keeps finance, outstanding payments, members,
+  and the "reset demo data" button.
 
-Still not editable (deliberate): recorded results and K/D/A stats corrections,
-lobby placements, RL game scores, roster moves between teams, site branding,
-and constellation glyphs.
+**Which page is which scope.** Teams & People, Social Reach and the dashboard
+carry a steel-railed bar reading "SITE WIDE · Every tournament shares this
+page". A tournament workspace carries a gold rail down its whole left edge, a
+bar reading "ONE TOURNAMENT · You are inside <name>", and gold tab accents;
+its tab strip is `.sheet-tabs.event`, the global ones are `.sheet-tabs.global`.
+Every tab note names its own scope, so the TEAMS tab says team names and photos
+live on Teams & People while the tab itself only registers teams for this event.
+The component is `scopeBar({ kind, badge, title, note, art })` in `ui/ui-kit.js`.
+
+**Persistence (mock phase):** the same `localStorage` store as before, now
+with `newTeams`, `newPlayers`, `playerAvatars` and `eventFields` alongside
+`eventEdits`, `matchTimes`, `teamEdits`, `playerEdits`, `creators`,
+`creatorAssignments`, `created` and `results`. RESET DEMO DATA clears all of it.
+Phase 2 maps every mutator to a write API call (see `PRODUCTION.md`).
+
+**Still not editable (deliberate):** recorded results beyond entering a new
+one, K/D/A corrections, lobby placements, Rocket League game scores, roster
+moves between teams, site branding, constellation glyphs.
+
+## Admin spreadsheets (added 2026-09-19)
+
+The organizer runs events out of Google Sheets, so tabular admin data renders
+as spreadsheets inside the Nightwatch theme. One component, used by every
+admin sheet above.
+
+- **Component:** `ui/sheet.js` (DOM), `ui/sheet-core.js` (pure logic, covered
+  by `ui/sheet-core.test.mjs`; autosave paths covered by `ui/sheet.test.mjs`
+  with a DOM stub), `ui/sheet.css`. Lettered columns and numbered rows (row 1
+  is the gold header band), a name box and formula bar with the search built
+  into the same bar, click and type, drag or shift to select ranges, arrow,
+  Tab and Enter travel, Ctrl+C and Ctrl+V of whole blocks to and from Sheets
+  (a pasted header row is matched to columns by name), one-click sort (a
+  physical reorder, like Sheets), column resize remembered per sheet, undo
+  and redo that survive saves, checkbox and link cells, type-ahead cells for
+  creators, events, roles and teams (never dropdowns).
+- **Explicit save.** Edits stay in the grid until SAVE CHANGES (or Ctrl+S);
+  the status line reads "Not saved yet · 3 cells changed · 1 new row" until
+  then, and "Saved · ..." afterwards. Cells that fail a rule get a red corner
+  and the status says "1 cell needs a fix" with a "Show me" link; SAVE refuses
+  until they are fixed ("Fix 1 cell before saving: at least one link
+  required"). DISCARD throws unsaved edits away. Undo and redo keep working
+  across saves. Removing rows is not final until you save, so it asks nothing.
+  The router asks before leaving a page with unsaved edits. Autosave was built
+  and then removed on the organizer's call: one person edits at a time, and an
+  explicit save maps to one transaction in the phase-2 API.
+- **Empty rows.** Every editable sheet keeps five empty rows at the bottom;
+  typing into one creates a row. Empty rows never count as changes.
+- **Plain language.** Headers are Title Case in the body font; guidance,
+  status and validation text are sentences. Nothing shows a database name.
+- **Contract for phase 2:** rows carry a stable id (the key field, or
+  `new-N` for rows added in the grid). On SAVE CHANGES the grid calls
+  `onSave` with `{ updated: [{ rid, before, after, changes }], added: [{ rid, row }],
+  removed: [{ rid, row }] }` and expects `{ ok, errors: { [rid]: message }, rows }`.
+  Rows named in `errors` stay marked; the rest re-baseline from `rows`. The
+  write API described in `PRODUCTION.md` accepts exactly this diff, one
+  request per save.
+- **Proof:** `npm run qa` drives Chrome through `qa/sheet-qa.mjs`, 31 steps
+  (typing and saving, undo, paste with header row, blocked saves on invalid
+  cells, reload persistence, sort, delete, bookings, the leave guard, every
+  Tournament Management tab, creating a tournament from a name alone and
+  registering a team into it, a played tournament's read-only teams, dropping
+  a photo and saving it, a refused drop on a read-only leader cell, the leader
+  photo reaching the public bracket, the global and event scope treatments, a
+  stray file drop, Teams & People adds, the redirects, a sweep for database
+  names on every admin and portal page, the read-only social sheet) and writes
+  numbered screenshot receipts plus
+  `summary.json` under `qa/receipts/run-<stamp>/`. Needs the dev server and
+  Google Chrome; `CHROME_PATH` and `BASE_URL` override the defaults.
+  `qa/shots.mjs` takes ad-hoc screenshots of any hash route; from Git Bash on
+  Windows run it with `MSYS_NO_PATHCONV=1`, otherwise the shell rewrites
+  `#/admin/...` into a Windows path and the screenshot lands on the home page.
+
+## Player photos and team leaders (added 2026-09-19)
+
+The brackets read like an organizer's bracket spreadsheet: every team row
+carries a small portrait of that team's leader, and every solo competitor
+carries their own.
+
+- **Uploading.** Teams & People > PLAYERS leads with a **Photo** column.
+  Drag an image file onto the cell, click the cell to pick one, or paste one
+  while the cell is selected. Dropping several files at once fills consecutive
+  rows downward. The drop only makes the cell dirty; SAVE CHANGES persists it,
+  like every other sheet edit. A drop that misses a photo cell is swallowed so
+  the browser never navigates away and loses unsaved edits.
+- **Storage.** `readImageFile()` in `ui/sheet.js` center-crops to a square,
+  redraws at 96 x 96, and encodes PNG when the source has transparency
+  (png, gif, webp, svg) and JPEG at 0.85 otherwise, re-encoding at 0.7 if the
+  string runs past 150 000 characters. `setPlayerAvatar()` in `ui/data.js`
+  rejects anything that is not a `data:image/(png|jpeg|webp)` URL or runs past
+  200 000 characters, and rolls the write back with "browser storage is full"
+  if `localStorage` refuses it. Photos live in `store.playerAvatars`, keyed by
+  player id, and clear with RESET DEMO DATA. Phase 2 replaces this with an
+  upload endpoint and a URL column; nothing above the data layer changes.
+- **Who represents a team.** `teamLeaderId(teamId)` resolves, first hit wins:
+  the captain name when it matches a player IGN exactly, then the seeded
+  `TEAM_META[id].leaderId`, then the team's jersey 1 player. The seed captains
+  are bare handles (`jarebeartv`) while IGNs carry tags (`JareBear#TTV`), so
+  without the explicit `leaderId` no team would ever resolve. The global TEAMS
+  sheet shows a read-only **Leader** thumbnail that points back at the Players
+  tab.
+- **Fallback.** With no photo, `avatarHtml()` in `ui/ui-kit.js` draws a
+  monogram tile: the first two alphanumeric characters of the name over a
+  muted hue hashed from that name, so it is stable and the bracket looks
+  complete before anyone uploads anything.
+- **Where portraits appear.** Public bracket cells and the placeholder rows,
+  the admin RESULTS bracket, the champion box, the match scoreboard, player
+  pages, team pages and team rosters.
+
+## Creating a tournament before the teams exist (added 2026-09-19)
+
+An organizer starts planning an event long before anyone registers, so the
+create panel asks for a **name and nothing else**.
+
+- Prize pool is a plain text field with a `$` prefix and 1,000 / 2,500 / 5,000
+  chips, never a number input; the scroll spinners are suppressed site-wide,
+  including on the match score inputs. Dates are a plain optional text field.
+  Both render as "PRIZE POOL TBD" and "DATES TBD" through `prizeLabel()` and
+  `datesLabel()` until they are filled in, and the DETAILS sheet accepts them
+  blank.
+- A new tournament starts with an empty field, a note of "No teams registered
+  yet", and lands the organizer straight on its TEAMS tab.
+- **That tab is the registration sheet.** Type a team name into an empty row
+  to register it, delete a row to drop one. `registerTeam()` refuses a
+  duplicate and refuses to exceed `eventCapacity()` (2 ^ highest round, so 4
+  for a new bracket); `unregisterTeam()` refuses a team that has already
+  played, because its results would be lost. The note counts up through
+  "1 of 4 teams registered" to "4 teams registered", and the card above
+  repaints without a reload. A tournament that is already played, such as
+  Creator Cup, shows its recorded teams read only instead.
+- **Seeded names.** Once the field is full, the unplayed first-round matches
+  show their pairing (field[0] against field[3], field[1] against field[2]),
+  so the bracket reads like a bracket before a single result is entered.
+  Dropping below a full field clears those hints again.
 
 ## Known caveats left open (deliberately)
 

@@ -1,15 +1,16 @@
 // Star Tournaments · views + hash router.
 
-import { GAMES, TOURNAMENTS, MATCHES, TEAMS, PLAYERS, tftStandings, tournament, matchesFor, match } from './data.js';
+import { GAMES, TOURNAMENTS, MATCHES, TEAMS, PLAYERS, tftStandings, tournament, matchesFor, match, competitorAvatar, datesLabel, prizeLabel, prizeAmount } from './data.js';
 import { startStarfield } from './starfield.js';
-import { STAR, glyph, starRule, plainHead, gameTabs } from './ui-kit.js';
+import { STAR, glyph, starRule, plainHead, gameTabs, avatarHtml } from './ui-kit.js';
 import * as pages from './pages.js';
 import { renderAdmin } from './admin.js';
 import { renderConsole } from './console.js';
-import { renderCreatorsAdmin } from './creators-admin.js';
-import { renderSiteAdmin } from './site-admin.js';
+import { renderPeople } from './people-admin.js';
+import { renderTournaments } from './tournaments-admin.js';
 import { renderCheckin } from './checkin.js';
 import { renderSocialAdmin } from './social-admin.js';
+import { hasUnsavedSheetEdits, unmountSheets } from './sheet.js';
 
 const view = document.getElementById('view');
 const GAME_ENTRIES = Object.entries(GAMES).map(([key, game]) => [key, game.label]);
@@ -44,15 +45,15 @@ function pageHead(t, titleOverride) {
   const chip = t.status === 'live'
     ? `<span class="chip chip-live">LIVE</span>`
     : t.status === 'upcoming'
-      ? `<span class="chip" style="color: var(--text-2);">${t.dates.split(' ')[0]} ${t.dates.split(' ')[1]}</span>`
+      ? `<span class="chip" style="color: var(--text-2);">${esc(t.dates ? t.dates.split(' ').slice(0, 2).join(' ') : 'UPCOMING')}</span>`
       : `<span class="chip chip-done">COMPLETED</span>`;
   return `
     <div class="page-head rise">
       <div class="page-head-left">
         ${glyph(t.glyph, 52)}
         <div>
-          <div class="page-title">${titleOverride || t.name}</div>
-          <div class="page-meta">${t.game.toUpperCase()} · ${t.formatLabel} · ${t.size} · ${t.dates} · ${t.prize} POOL</div>
+          <div class="page-title">${esc(titleOverride || t.name)}</div>
+          <div class="page-meta">${esc(t.game.toUpperCase())} · ${esc(t.formatLabel)} · ${esc(t.size)} · ${esc(datesLabel(t))} · ${esc(prizeLabel(t))}</div>
         </div>
       </div>
       <div style="display: flex; align-items: baseline; gap: 24px;">${chip}</div>
@@ -102,7 +103,7 @@ function renderHome() {
       <div>
         ${heroTag}
         <a class="hero-title" style="display: block; color: inherit;" href="#/event/${featured.code}">${featured.name}</a>
-        <div class="hero-meta">${featured.game.toUpperCase()} · ${featured.formatLabel} · ${featured.prize} POOL · ${featured.dates}</div>
+        <div class="hero-meta">${esc(featured.game.toUpperCase())} · ${esc(featured.formatLabel)} · ${esc(prizeLabel(featured))} · ${esc(datesLabel(featured))}</div>
         <div class="hero-sub">${featured.note}</div>
         ${heroButton}
       </div>
@@ -115,8 +116,8 @@ function renderHome() {
         ${glyph(next.glyph, 40)}
         <div class="uprow-name">${next.name}</div>
         <div style="font-size: 13px; color: var(--text-2);">${next.game} · ${next.formatLabel}</div>
-        <div class="mono" style="font-size: 12px; color: var(--text-2);">${next.dates}</div>
-        <div class="num">${next.prize}</div>
+        <div class="mono" style="font-size: 12px; color: var(--text-2);">${esc(datesLabel(next))}</div>
+        <div class="num">${esc(prizeAmount(next))}</div>
         <div class="right" style="font-size: 13px; color: var(--text-2);">${next.note}</div>
       </a>
     </div>` : ''}
@@ -139,9 +140,11 @@ function renderHome() {
 /* ---------- event pages ---------- */
 
 function cellSide(side, won) {
+  const who = sideName(side[0]);
   return `
     <div class="mcell-side ${won ? 'win' : 'lose'}">
-      <div class="mcell-name">${sideName(side[0])}</div>
+      ${avatarHtml({ src: competitorAvatar(side[0]), name: who, size: 30, dim: !won })}
+      <div class="mcell-name">${who}</div>
       <div class="mcell-score">${side[1]}</div>
     </div>`;
 }
@@ -149,11 +152,12 @@ function cellSide(side, won) {
 function matchCell(m) {
   const lbl = matchLabel(m);
   if (!m.sides && !m.solo && !m.lobby) {
+    const names = [0, 1].map((i) => (m.hint || '').split(' vs ')[i] || 'TBD');
     return `
       <div class="mcell">
-        <div class="mcell-side lose"><div class="mcell-name">${m.hint ? m.hint.split(' vs ')[0] : 'TBD'}</div><div class="mcell-score">–</div></div>
+        <div class="mcell-side lose">${avatarHtml({ src: competitorAvatar(names[0]), name: names[0], size: 30, dim: true })}<div class="mcell-name">${names[0]}</div><div class="mcell-score">–</div></div>
         <div class="mcell-rule"></div>
-        <div class="mcell-side lose"><div class="mcell-name">${m.hint ? m.hint.split(' vs ')[1] : 'TBD'}</div><div class="mcell-score">–</div></div>
+        <div class="mcell-side lose">${avatarHtml({ src: competitorAvatar(names[1]), name: names[1], size: 30, dim: true })}<div class="mcell-name">${names[1]}</div><div class="mcell-score">–</div></div>
         <div class="mcell-foot">${lbl.long} · ${m.time}</div>
       </div>`;
   }
@@ -185,6 +189,7 @@ function renderElim(t) {
       <div class="b-col">
         <div class="b-col-label champ">CHAMPION</div>
         <div class="champ-box">
+          ${avatarHtml({ src: competitorAvatar(t.champion), name: t.champion, size: 64 })}
           ${STAR(24)}
           <div class="champ-name">${t.champion}</div>
           <div class="champ-meta">${t.championMeta || ''}</div>
@@ -342,6 +347,7 @@ function renderSeries(t) {
       <div class="b-col">
         <div class="b-col-label champ">CHAMPION</div>
         <div class="champ-box">
+          ${avatarHtml({ src: competitorAvatar(t.champion), name: t.champion, size: 64 })}
           ${STAR(24)}
           <div class="champ-name">${t.champion}</div>
           <div class="champ-meta">${t.championMeta || ''}</div>
@@ -389,12 +395,12 @@ function renderMatch(id) {
         }).join('')}
       </div>`;
   } else if (!m.sides && !m.solo) {
-    const names = m.hint ? m.hint.split(' vs ') : ['TBD', 'TBD'];
+    const names = [0, 1].map((i) => (m.hint || '').split(' vs ')[i] || 'TBD');
     board = `
       <div class="scoreboard rise rise-2">
-        <div class="sb-team left"><div class="sb-name">${names[0]}</div></div>
+        <div class="sb-team left">${avatarHtml({ src: competitorAvatar(names[0]), name: names[0], size: 44, dim: true })}<div class="sb-name">${names[0]}</div></div>
         <div class="sb-mid"><div class="sb-score" style="color: var(--text-3);">VS</div><div class="sb-state">${m.time} · NOT YET PLAYED</div></div>
-        <div class="sb-team right"><div class="sb-name">${names[1]}</div></div>
+        <div class="sb-team right">${avatarHtml({ src: competitorAvatar(names[1]), name: names[1], size: 44, dim: true })}<div class="sb-name">${names[1]}</div></div>
       </div>`;
   } else {
     const sides = m.sides || m.solo;
@@ -412,6 +418,7 @@ function renderMatch(id) {
     board = `
       <div class="scoreboard rise rise-2">
         <div class="sb-team left">
+          ${avatarHtml({ src: competitorAvatar(sides[0][0]), name: aName, size: 44 })}
           <div class="sb-name">${aNameHtml}</div>
           <div class="sb-tag ${isFinal ? 'champ' : ''}">${isFinal ? STAR(12) + 'CHAMPION' : 'WINNER'}</div>
         </div>
@@ -420,6 +427,7 @@ function renderMatch(id) {
           <div class="sb-state">FULL TIME</div>
         </div>
         <div class="sb-team right">
+          ${avatarHtml({ src: competitorAvatar(sides[1][0]), name: bName, size: 44 })}
           <div class="sb-name lose">${bNameHtml}</div>
           <div class="sb-tag">${isFinal ? 'RUNNER-UP' : 'ELIMINATED FROM THIS PATH'}</div>
         </div>
@@ -515,7 +523,7 @@ const ROLE_PAGES = {
   player: [['#/me/profile', 'MY PROFILE'], ['#/me/history', 'MATCH HISTORY']],
   org: [['#/org/payouts', 'TEAM PAYOUTS']],
   staff: [['#/staff/checkin', 'CHECK-IN'], ['#/staff/ops', 'RUN SHEET'], ['#/staff/deliverables', 'DELIVERABLES'], ['#/staff/integrity', 'DATA QUALITY']],
-  admin: [['#/admin', 'DASHBOARD'], ['#/admin/ops', 'OPERATIONS'], ['#/admin/site', 'SITE EDITOR'], ['#/admin/creators', 'CREATORS'], ['#/admin/social', 'SOCIAL']],
+  admin: [['#/admin/tournaments', 'TOURNAMENTS'], ['#/admin/people', 'TEAMS & PEOPLE'], ['#/admin/social', 'SOCIAL'], ['#/admin', 'DASHBOARD']],
   sponsor: [['#/sponsor', 'SPONSOR PORTAL']],
   creator: [['#/creator', 'CREATOR PORTAL']],
 };
@@ -551,12 +559,16 @@ const ROUTE_ROLE = {
 
 /* ---------- router ---------- */
 
+let renderedNav = 'events';
+
 function setNav(name) {
+  renderedNav = name;
   document.querySelectorAll('.nav a').forEach((a) => {
     a.classList.toggle('active', a.dataset.nav === name);
   });
   document.querySelectorAll('.rolebar a').forEach((a) => {
-    a.classList.toggle('active', a.dataset.rb === location.hash);
+    const href = a.dataset.rb;
+    a.classList.toggle('active', location.hash === href || (href !== '#/admin' && location.hash.startsWith(href + '/')));
   });
 }
 
@@ -567,12 +579,45 @@ function updateFooterStats() {
   footerStats.innerHTML = `${TOURNAMENTS.length} EVENTS · ${totalPrize.toLocaleString('en-US')} IN PRIZES · <span class="gold">&#10022;</span> = CHAMPION`;
 }
 
+// Ask before leaving a sheet with unsaved changes.
+let guardReturn = false;
+let lastTabKey = null;
+
+// Routes whose last segment is a tab within one page. Returns the identity of
+// the page holding the tabs, or null when the route is not tabbed.
+function tabGroupKey(parts) {
+  const [page, arg] = parts;
+  if (page === 'admin' && arg === 'tournaments' && parts[2]) return `admin/tournaments/${parts[2]}`;
+  if (page === 'admin' && arg === 'people') return 'admin/people';
+  if (page === 'admin' && arg === 'social') return 'admin/social';
+  return null;
+}
+
 function route() {
   const hash = location.hash.replace(/^#\//, '');
-  const [page, arg] = hash.split('/');
-  window.scrollTo(0, 0);
-
+  const parts = hash.split('/');
+  const [page, arg] = parts;
+  const groupKey = tabGroupKey(parts);
+  const previousTabKey = lastTabKey;
+  lastTabKey = groupKey;
   const impliedRole = ROUTE_ROLE[page];
+
+  if (guardReturn) {
+    guardReturn = false;
+    if (impliedRole && role !== impliedRole) setRole(impliedRole, false);
+    setNav(renderedNav);
+    return;
+  }
+  if (hasUnsavedSheetEdits() && !window.confirm('You have unsaved changes on this sheet. Leave and lose them?')) {
+    lastTabKey = previousTabKey;
+    guardReturn = true;
+    history.back();
+    return;
+  }
+  unmountSheets();
+  const sameGroup = groupKey !== null && groupKey === previousTabKey;
+  if (!sameGroup) window.scrollTo(0, 0);
+
   if (impliedRole && role !== impliedRole) setRole(impliedRole, false);
 
   if (page === 'event' && arg) { setNav('events'); renderEvent(arg); }
@@ -593,12 +638,21 @@ function route() {
   else if (page === 'sponsor') { setNav(''); pages.renderSponsor(view); }
   else if (page === 'creator') { setNav(''); pages.renderCreator(view); }
   else if (page === 'admin' && arg === 'ops') { setNav(''); renderConsole(view); }
-  else if (page === 'admin' && arg === 'site') { setNav(''); renderSiteAdmin(view); }
-  else if (page === 'admin' && arg === 'creators') { setNav(''); renderCreatorsAdmin(view); }
+  else if (page === 'admin' && arg === 'tournaments') { setNav(''); renderTournaments(view, parts[2] || null, parts[3] || null); }
+  else if (page === 'admin' && arg === 'people') { setNav(''); renderPeople(view, parts[2] || null); }
+  else if (page === 'admin' && arg === 'site') { location.replace('#/admin/tournaments'); return; }
+  else if (page === 'admin' && arg === 'creators') { location.replace('#/admin/people/creators'); return; }
   else if (page === 'admin' && arg === 'social') { setNav(''); renderSocialAdmin(view); }
   else if (page === 'admin') { setNav(''); renderAdmin(view); }
   else { setNav('events'); renderHome(); }
   updateFooterStats();
+  if (sameGroup) {
+    const tabs = document.querySelector('.sheet-tabs.event, .sheet-tabs.global');
+    if (tabs) {
+      const top = tabs.getBoundingClientRect().top + window.scrollY - 24;
+      if (window.scrollY > top) window.scrollTo(0, top);
+    }
+  }
 }
 
 window.addEventListener('hashchange', route);

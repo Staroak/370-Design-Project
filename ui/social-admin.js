@@ -1,7 +1,8 @@
 // Live social tracking admin page.
 
-import { plainHead, platIcon } from './ui-kit.js';
+import { plainHead, platIcon, scopeBar } from './ui-kit.js';
 import { fmtDelta, fmtInt, fmtPct, fmtUsd, fmtWhen, lineChartSvg, sparklineSvg } from './social-viz.js';
+import { mountSheet } from './sheet.js';
 
 let activeTab = 'OVERVIEW';
 let activeTournamentId = null;
@@ -10,6 +11,7 @@ let postSort = 'impressions';
 let expandedPostId = null;
 let tournaments = [];
 let requestSeq = 0;
+let playersSheet = null;
 
 const tabs = ['OVERVIEW', 'PLAYERS', 'POSTS', 'COLLECTOR'];
 const filters = [
@@ -54,7 +56,7 @@ function validXUrl(url) {
 }
 
 function linkCell(url) {
-  if (!validXUrl(url)) return '<span class="mono" style="color: var(--text-3);">—</span>';
+  if (!validXUrl(url)) return '<span class="mono" style="color: var(--text-3);">·</span>';
   return `<a class="plat-tag on" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${platIcon('x', 13)}</a>`;
 }
 
@@ -159,7 +161,6 @@ async function renderPlayers(panel, seq) {
   const playerRows = rows.filter((row) => row.owner_type === 'player');
   const playerImpressions = playerRows.reduce((sum, row) => sum + Number(row.impressions || 0), 0);
   const playerEngagements = playerRows.reduce((sum, row) => sum + Number(row.engagements || 0), 0);
-  const grid = '70px minmax(0,1fr) 90px 130px 120px 110px 170px 130px';
   panel.innerHTML = `
     <div class="rise rise-2">
       <div class="stat-strip">
@@ -168,22 +169,39 @@ async function renderPlayers(panel, seq) {
         ${stat('AVG ENGAGEMENT RATE', fmtPct(playerImpressions ? playerEngagements / playerImpressions : null))}
       </div>
     </div>
-    <div class="rise rise-3" style="margin-top: 36px;">
-      <div class="t-head" style="grid-template-columns: ${grid};">
-        <div>RANK</div><div>PLAYER</div><div class="right">POSTS</div><div class="right">IMPRESSIONS</div><div class="right">ENGAGEMENTS</div><div class="right">RATE</div><div>TAGGED / UNTAGGED</div><div>LAST POST</div>
-      </div>
-      ${rows.map((row, i) => `
-        <div class="t-row" style="grid-template-columns: ${grid};">
-          <div class="mono ${i === 0 ? 'gold' : ''}" style="font-size: 15px;">#${i + 1}</div>
-          <div><div style="font-weight: 700;">${esc(row.owner_name)}</div><div class="mono" style="font-size: 10px; color: var(--text-3);">${esc(row.owner_type === 'player' ? row.team_name || 'FREE AGENT' : String(row.owner_type || '').toUpperCase())}</div></div>
-          <div class="num">${fmtInt(row.posts)}</div>
-          <div class="num-strong">${fmtInt(row.impressions)}</div>
-          <div class="num">${fmtInt(row.engagements)}</div>
-          <div class="num">${fmtPct(row.engagement_rate)}</div>
-          <div><span class="pill pill-ok">${fmtInt(row.tagged_posts)} TAGGED</span> <span class="pill pill-ok">${fmtInt(row.window_posts)} UNTAGGED</span></div>
-          <div class="mono" style="font-size: 11px; color: var(--text-2);">${fmtWhen(row.last_post_at)}</div>
-        </div>`).join('')}
+    <div class="rise rise-3" style="margin-top: 28px;">
+      <p class="sheet-note">Every account that posted about this event. Click a column name to sort; select cells and copy them into Google Sheets.</p>
+      <div data-social-players-sheet></div>
     </div>`;
+  playersSheet = mountSheet(panel.querySelector('[data-social-players-sheet]'), {
+    readOnly: true, keyField: 'social_account_id', storageKey: 'social-players', exportName: 'social-players', frozenColumns: 2, emptyText: 'No posts collected yet',
+    rows: rows.map((row, i) => ({
+      rank: i + 1, social_account_id: row.social_account_id, owner_name: row.owner_name,
+      owner_type: String(row.owner_type || '').toUpperCase(),
+      team_name: row.owner_type === 'player' ? (row.team_name || 'FREE AGENT') : '',
+      handle: row.handle ? `@${row.handle}` : '',
+      posts: Number(row.posts), impressions: Number(row.impressions), engagements: Number(row.engagements),
+      engagement_rate: row.engagement_rate === null || row.engagement_rate === undefined ? null : Number(row.engagement_rate),
+      tagged_posts: Number(row.tagged_posts), window_posts: Number(row.window_posts),
+      last_post_at: String(row.last_post_at || '').slice(0, 16),
+      profile: row.handle ? `x.com/${row.handle}` : '',
+    })),
+    columns: [
+      { key: 'rank', label: 'Rank', type: 'number', width: 70, format: (v) => `#${v}` },
+      { key: 'owner_name', label: 'Account', type: 'text', width: 200 },
+      { key: 'owner_type', label: 'Type', type: 'text', width: 100 },
+      { key: 'team_name', label: 'Team', type: 'text', width: 180 },
+      { key: 'handle', label: 'Handle', type: 'text', width: 150 },
+      { key: 'posts', label: 'Posts', type: 'number', width: 90, format: fmtInt },
+      { key: 'impressions', label: 'Impressions', type: 'number', width: 160, format: fmtInt },
+      { key: 'engagements', label: 'Engagements', type: 'number', width: 160, format: fmtInt },
+      { key: 'engagement_rate', label: 'Rate', type: 'number', width: 90, format: fmtPct },
+      { key: 'tagged_posts', label: 'Tagged', type: 'number', width: 90 },
+      { key: 'window_posts', label: 'Untagged', type: 'number', width: 100 },
+      { key: 'last_post_at', label: 'Last post', type: 'text', width: 160 },
+      { key: 'profile', label: 'Profile', type: 'link', width: 170 },
+    ],
+  });
 }
 
 function shortText(value) {
@@ -247,7 +265,7 @@ async function renderPosts(panel, seq) {
           <div class="num-strong">${fmtInt(row.impressions)}</div>
           <div class="num">${fmtInt(row.engagements)}</div>
           <div class="num ${Number(row.impressions_delta) > 0 ? 'gold' : ''}">${fmtDelta(row.impressions_delta)}</div>
-          <div>${row.series.length >= 2 ? sparklineSvg(row.series.map((p) => p[1])) : '<span class="mono" style="color: var(--text-3);">—</span>'}</div>
+          <div>${row.series.length >= 2 ? sparklineSvg(row.series.map((p) => p[1])) : '<span class="mono" style="color: var(--text-3);">·</span>'}</div>
           <div class="mono" style="font-size: 11px; color: var(--text-2);">${fmtWhen(row.posted_at)}</div>
           <div>${linkCell(row.url)}</div>
         </div>
@@ -279,7 +297,7 @@ async function renderCollector(panel, seq) {
           <div class="num">${fmtUsd(row.est_cost_usd)}</div>
           <div class="num">${fmtInt(row.posts_upserted)}</div>
           <div class="num">${fmtInt(row.snapshots_written)}</div>
-          <div class="num">${row.duration_s === null || row.duration_s === undefined ? '—' : `${fmtInt(row.duration_s)}s`}</div>
+          <div class="num">${row.duration_s === null || row.duration_s === undefined ? '·' : `${fmtInt(row.duration_s)}s`}</div>
           ${row.error_text ? `<div class="social-text" style="grid-column: 1 / -1;">${esc(row.error_text)}</div>` : ''}
         </div>`).join('')}
     </div>`;
@@ -297,6 +315,7 @@ async function renderPanel(container) {
   const panel = container.querySelector('[data-social-panel]');
   if (!panel) return;
   const seq = ++requestSeq;
+  if (playersSheet) { playersSheet.destroy(); playersSheet = null; }
   if (!activeTournamentId) {
     panel.innerHTML = '<div class="t-row social-loading"><div class="mono">NO SOCIAL TOURNAMENTS</div></div>';
     return;
@@ -414,9 +433,10 @@ function applyDeepLink() {
 export function renderSocialAdmin(container) {
   applyDeepLink();
   container.innerHTML = `
-    ${plainHead('Social Reach', 'V_ADMIN_SOCIAL_SUMMARY · V_ADMIN_SOCIAL_LEADERBOARD · V_ADMIN_POST_LATEST · V_ADMIN_COLLECTOR_RUNS · MTB EVENTS ONLY', 'ADMIN · MTB EVENTS')}
+    ${plainHead('Social Reach', 'IMPRESSIONS, ENGAGEMENT AND WHO POSTED ABOUT EACH EVENT', 'ADMIN · MTB EVENTS')}
+    ${scopeBar({ kind: 'global', badge: 'SITE WIDE', title: 'Every tournament shares this page', note: 'Social numbers are collected for the whole organization, not for one event.' })}
     <div class="chips rise rise-2" data-social-tournaments style="margin-top: 28px;">${tournamentChips()}</div>
-    <div class="tabs rise rise-2">
+    <div class="tabs global rise rise-2">
       ${tabs.map((tab) => `<button class="tab ${activeTab === tab ? 'active' : ''}" type="button" data-tab="${tab}">${tab}</button>`).join('')}
     </div>
     <div data-social-panel></div>`;

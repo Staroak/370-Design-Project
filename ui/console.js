@@ -7,10 +7,10 @@ import {
   tournament,
   openMatches,
   recordResult,
-  createTournament,
-  resetDemo,
+  competitorAvatar,
+  datesLabel,
 } from './data.js';
-import { STAR, glyph, starRule, plainHead } from './ui-kit.js';
+import { STAR, glyph, starRule, plainHead, avatarHtml } from './ui-kit.js';
 
 let editing = null;
 let selA = null;
@@ -18,10 +18,8 @@ let selB = null;
 let scoreA = '';
 let scoreB = '';
 let notice = null;
-let newName = '';
-let newPrize = '';
-let newDates = '';
-const newTeams = new Set();
+let lastRender = null;
+const rerender = () => lastRender();
 
 function esc(value) {
   return String(value)
@@ -47,9 +45,11 @@ function matchLabel(m) {
 }
 
 function cellSide(side, won) {
+  const who = sideName(side[0]);
   return `
     <div class="mcell-side ${won ? 'win' : 'lose'}">
-      <div class="mcell-name">${esc(sideName(side[0]))}</div>
+      ${avatarHtml({ src: competitorAvatar(side[0]), name: who, size: 30, dim: !won })}
+      <div class="mcell-name">${esc(who)}</div>
       <div class="mcell-score">${esc(side[1])}</div>
     </div>`;
 }
@@ -57,9 +57,9 @@ function cellSide(side, won) {
 function dimRows(m) {
   const names = m.hint ? m.hint.split(' vs ') : ['TBD', 'TBD'];
   return `
-    <div class="mcell-side lose"><div class="mcell-name">${esc(names[0] || 'TBD')}</div><div class="mcell-score">&#8211;</div></div>
+    <div class="mcell-side lose">${avatarHtml({ src: competitorAvatar(names[0] || 'TBD'), name: names[0] || 'TBD', size: 30, dim: true })}<div class="mcell-name">${esc(names[0] || 'TBD')}</div><div class="mcell-score">&#8211;</div></div>
     <div class="mcell-rule"></div>
-    <div class="mcell-side lose"><div class="mcell-name">${esc(names[1] || 'TBD')}</div><div class="mcell-score">&#8211;</div></div>`;
+    <div class="mcell-side lose">${avatarHtml({ src: competitorAvatar(names[1] || 'TBD'), name: names[1] || 'TBD', size: 30, dim: true })}<div class="mcell-name">${esc(names[1] || 'TBD')}</div><div class="mcell-score">&#8211;</div></div>`;
 }
 
 function teamChips(eligible, side) {
@@ -165,50 +165,10 @@ function tournamentSection(t, openById) {
         ${glyph(t.glyph, 28)}
         <span>${esc(t.name.toUpperCase())}</span>
         ${statusChip(t)}
-        <span class="mono" style="font-size: 10px; color: var(--text-3);">${esc(t.dates)}</span>
+        <span class="mono" style="font-size: 10px; color: var(--text-3);">${esc(datesLabel(t))}</span>
         ${starRule()}
       </div>
       ${bracket(t, openById)}
-    </div>`;
-}
-
-function createSection() {
-  return `
-    <div class="rise rise-3" style="margin-top: 42px;">
-      <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">NEW TOURNAMENT ${starRule()}</div>
-      <div class="form-row">
-        <label class="field">
-          <span class="field-label">NAME</span>
-          <input class="input" data-new-name type="text" value="${esc(newName)}">
-        </label>
-        <label class="field">
-          <span class="field-label">PRIZE</span>
-          <input class="input" data-new-prize type="number" min="500" placeholder="2500" value="${esc(newPrize)}">
-        </label>
-        <label class="field">
-          <span class="field-label">DATES</span>
-          <input class="input" data-new-dates type="text" placeholder="OCT 10&#8211;11 2026" value="${esc(newDates)}">
-        </label>
-      </div>
-      <div class="editor-label" style="margin-top: 20px;">PICK EXACTLY 4 TEAMS</div>
-      <div class="chips" style="margin-top: 10px;">
-        ${Object.entries(TEAMS).map(([id, name]) => `
-          <button class="chip-btn ${newTeams.has(Number(id)) ? 'sel' : ''}" type="button" data-new-team="${id}">${esc(name)}</button>
-        `).join('')}
-      </div>
-      <div style="display: flex; align-items: center; gap: 18px; margin-top: 20px;">
-        <button class="btn-gold" type="button" data-create>CREATE TOURNAMENT</button>
-        <span class="mono" style="font-size: 10px; color: var(--text-3); letter-spacing: 0.16em;">VALORANT &middot; SINGLE ELIMINATION &middot; DEMO SCOPE</span>
-      </div>
-    </div>`;
-}
-
-function demoSection() {
-  return `
-    <div class="rise rise-4" style="margin-top: 42px;">
-      <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">DEMO DATA ${starRule()}</div>
-      <div class="mono" style="font-size: 10px; color: var(--text-3); letter-spacing: 0.16em; margin-top: 18px;">ENTRIES PERSIST IN THIS BROWSER ONLY &middot; RESET RESTORES THE SEED DATA</div>
-      <button class="btn-quiet" type="button" data-reset style="margin-top: 18px;">RESET DEMO DATA</button>
     </div>`;
 }
 
@@ -218,12 +178,6 @@ function capture(container) {
   const b = container.querySelector('#score-b');
   if (a) scoreA = a.value;
   if (b) scoreB = b.value;
-  const name = container.querySelector('[data-new-name]');
-  const prize = container.querySelector('[data-new-prize]');
-  const dates = container.querySelector('[data-new-dates]');
-  if (name) newName = name.value;
-  if (prize) newPrize = prize.value;
-  if (dates) newDates = dates.value;
 }
 
 function clearEditing() {
@@ -232,13 +186,6 @@ function clearEditing() {
   selB = null;
   scoreA = '';
   scoreB = '';
-}
-
-function clearCreateForm() {
-  newName = '';
-  newPrize = '';
-  newDates = '';
-  newTeams.clear();
 }
 
 function wire(container) {
@@ -256,7 +203,7 @@ function wire(container) {
         selA = null;
         selB = null;
       }
-      renderConsole(container);
+      rerender();
     };
   });
 
@@ -271,7 +218,7 @@ function wire(container) {
         selB = selB === teamId ? null : teamId;
         if (selA === selB) selA = null;
       }
-      renderConsole(container);
+      rerender();
     };
   });
 
@@ -282,18 +229,18 @@ function wire(container) {
       const id = Number(saveButton.dataset.save);
       const open = openMatches().find((m) => m.id === id);
       if (!selA || !selB || scoreA === '' || scoreB === '') {
-        notice = { kind: 'err', text: 'PICK BOTH TEAMS AND SCORES' };
-        renderConsole(container);
+        notice = { kind: 'err', text: 'Pick both teams and enter both scores' };
+        rerender();
         return;
       }
       const result = recordResult(id, selA, scoreA, selB, scoreB);
       if (result.ok) {
-        notice = { kind: 'ok', text: 'RESULT SAVED &middot; ' + esc(open ? open.label : `SESSION ${id}`) };
+        notice = { kind: 'ok', text: 'Result saved: ' + esc(open ? open.label : `SESSION ${id}`) };
         clearEditing();
       } else {
-        notice = { kind: 'err', text: String(result.error || 'ERROR').toUpperCase() };
+        notice = { kind: 'err', text: esc(result.error.charAt(0).toUpperCase() + result.error.slice(1)) };
       }
-      renderConsole(container);
+      rerender();
     };
   }
 
@@ -301,56 +248,13 @@ function wire(container) {
   if (cancelButton) {
     cancelButton.onclick = () => {
       clearEditing();
-      renderConsole(container);
+      rerender();
     };
   }
-
-  container.querySelectorAll('[data-new-team]').forEach((chip) => {
-    chip.onclick = () => {
-      capture(container);
-      const teamId = Number(chip.dataset.newTeam);
-      if (newTeams.has(teamId)) newTeams.delete(teamId);
-      else newTeams.add(teamId);
-      renderConsole(container);
-    };
-  });
-
-  const createButton = container.querySelector('[data-create]');
-  if (createButton) {
-    createButton.onclick = () => {
-      capture(container);
-      if (!newName.trim()) {
-        notice = { kind: 'err', text: 'NAME REQUIRED' };
-        renderConsole(container);
-        return;
-      }
-      if (newTeams.size !== 4) {
-        notice = { kind: 'err', text: 'PICK EXACTLY 4 TEAMS' };
-        renderConsole(container);
-        return;
-      }
-      const name = newName.trim();
-      const result = createTournament({
-        name,
-        prize: newPrize,
-        dates: newDates,
-        teams: [...newTeams],
-      });
-      if (result.ok) {
-        notice = { kind: 'ok', text: 'CREATED &middot; ' + esc(name) + ' &middot; OPEN IT FROM EVENTS' };
-        clearCreateForm();
-      } else {
-        notice = { kind: 'err', text: String(result.error || 'ERROR').toUpperCase() };
-      }
-      renderConsole(container);
-    };
-  }
-
-  const resetButton = container.querySelector('[data-reset]');
-  if (resetButton) resetButton.onclick = resetDemo;
 }
 
 export function renderConsole(container) {
+  lastRender = () => renderConsole(container);
   const shownNotice = notice;
   notice = null;
   const openById = new Map(openMatches().map((m) => [m.id, m]));
@@ -361,10 +265,24 @@ export function renderConsole(container) {
   });
 
   container.innerHTML = `
-    ${plainHead('Operations Console', 'RECORD RESULTS &middot; CREATE EVENTS &middot; BACKED BY SP_RECORD_PLACEMENT AND SP_REGISTER_TEAM', 'ADMIN &middot; MTB EVENTS')}
+    ${plainHead('Operations Console', 'RECORD RESULTS FOR OPEN SESSIONS', 'ADMIN &middot; MTB EVENTS')}
     ${shownNotice ? `<div class="confirm" style="${shownNotice.kind === 'err' ? 'color: var(--loser);' : ''}">${shownNotice.kind === 'ok' ? STAR(11) : ''}${shownNotice.text}</div>` : ''}
-    ${events.map((t) => tournamentSection(t, openById)).join('')}
-    ${createSection()}
-    ${demoSection()}`;
+    ${events.map((t) => tournamentSection(t, openById)).join('')}`;
+  wire(container);
+}
+
+export function renderResults(container, code) {
+  lastRender = () => renderResults(container, code);
+  const t = tournament(code);
+  const shownNotice = notice;
+  notice = null;
+  if (t.format !== 'elim') {
+    container.innerHTML = '<p class="sheet-note">Results for this format come from the seed data and cannot be entered here yet.</p>';
+    return;
+  }
+  const openById = new Map(openMatches().map((m) => [m.id, m]));
+  container.innerHTML = `
+    <div class="confirm" style="${shownNotice?.kind === 'err' ? 'color: var(--loser);' : ''}">${shownNotice?.kind === 'ok' ? STAR(11) : ''}${shownNotice?.text || ''}</div>
+    ${bracket(t, openById)}`;
   wire(container);
 }

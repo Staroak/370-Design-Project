@@ -19,8 +19,11 @@ import {
   matchesFor,
   streamFor,
   setStream,
+  playerAvatar,
+  teamAvatar,
+  datesLabel,
 } from './data.js';
-import { STAR, glyph, starRule, plainHead, gameTabs, platIcon } from './ui-kit.js';
+import { STAR, glyph, starRule, plainHead, gameTabs, platIcon, avatarHtml } from './ui-kit.js';
 
 const GAME_ENTRIES = Object.entries(GAMES).map(([key, game]) => [key, game.label]);
 const dash = '–';
@@ -91,7 +94,7 @@ export function renderRosters(container, gameKey = 'valorant') {
     </div>`).join('');
 
   container.innerHTML = `
-    ${plainHead('Rosters', 'V_PUBLIC_ROSTERS · ACTIVE LINEUPS · SALARIES HIDDEN FROM PUBLIC VIEW', 'AUDIENCE')}
+    ${plainHead('Rosters', 'ACTIVE LINEUPS · SALARIES STAY PRIVATE', 'AUDIENCE')}
     ${gameTabs('rosters', key, GAME_ENTRIES)}
     <div class="rise rise-2">${sections}</div>`;
 }
@@ -103,7 +106,7 @@ export function renderPlayers(container, gameKey = 'valorant') {
     const grid = '70px minmax(0,1fr) 120px 150px 150px';
     const rows = tftStandings('TF');
     container.innerHTML = `
-      ${plainHead('Player Leaderboard', `V_PUBLIC_PLAYER_STATS · ${GAMES[key].label} · ALL SESSIONS`, 'AUDIENCE')}
+      ${plainHead('Player Leaderboard', `${GAMES[key].label} · ALL SESSIONS`, 'AUDIENCE')}
       ${gameTabs('players', key, GAME_ENTRIES)}
       <div class="rise rise-2" style="margin-top: 36px;">
         <div class="t-head" style="grid-template-columns: ${grid};">
@@ -148,7 +151,7 @@ export function renderPlayers(container, gameKey = 'valorant') {
     });
 
     container.innerHTML = `
-      ${plainHead('Player Leaderboard', `V_PUBLIC_PLAYER_STATS · ${GAMES[key].label} · ALL SESSIONS`, 'AUDIENCE')}
+      ${plainHead('Player Leaderboard', `${GAMES[key].label} · ALL SESSIONS`, 'AUDIENCE')}
       ${gameTabs('players', key, GAME_ENTRIES)}
       <div class="rise rise-2" style="margin-top: 36px;">
         <div class="t-head" style="grid-template-columns: ${grid};">
@@ -182,7 +185,7 @@ export function renderPlayers(container, gameKey = 'valorant') {
   const rows = [...totals.values()].sort((a, b) => b.kills - a.kills).slice(0, 15);
 
   container.innerHTML = `
-    ${plainHead('Player Leaderboard', `V_PUBLIC_PLAYER_STATS · ${GAMES[key].label} · ALL SESSIONS`, 'AUDIENCE')}
+    ${plainHead('Player Leaderboard', `${GAMES[key].label} · ALL SESSIONS`, 'AUDIENCE')}
     ${gameTabs('players', key, GAME_ENTRIES)}
     <div class="rise rise-2" style="margin-top: 36px;">
       <div class="t-head" style="grid-template-columns: ${grid};">
@@ -228,7 +231,7 @@ export function renderTeam(container, teamId) {
   const matchGrid = '180px minmax(0, 1fr) 90px 110px 160px 220px';
 
   container.innerHTML = `
-    ${plainHead(TEAMS[id], `TEAM · REGION ${String(meta.region || '').toUpperCase()} · FOUNDED ${meta.founded} · CAPTAIN ${meta.captain.toUpperCase()}`, `TEAM #${id}`)}
+    ${plainHead(TEAMS[id], `TEAM · REGION ${String(meta.region || '').toUpperCase()} · FOUNDED ${meta.founded} · CAPTAIN ${meta.captain.toUpperCase()}`, `TEAM #${id}`, avatarHtml({ src: teamAvatar(id), name: TEAMS[id], size: 64 }))}
     ${champions.length ? `
       <div class="rise rise-2 mono" style="display: flex; align-items: center; gap: 10px; margin-top: 22px; font-size: 11px; letter-spacing: 0.2em; color: var(--gold);">
         ${STAR(12)}CHAMPIONS · ${champions.join(' · ')}
@@ -247,7 +250,7 @@ export function renderTeam(container, teamId) {
       ${rosterOf(id).map((p) => `
         <div class="t-row" style="grid-template-columns: ${rosterGrid};">
           <div class="mono" style="font-size: 14px; color: var(--text-2);">${p.jersey}</div>
-          <div style="font-weight: 700; font-size: 16px;"><a href="#/player/${p.id}" style="color: inherit;">${p.ign}</a></div>
+          <div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px;">${avatarHtml({ src: playerAvatar(p.id), name: p.ign, size: 26 })}<a href="#/player/${esc(p.id)}" style="color: inherit;">${esc(p.ign)}</a></div>
           <div class="right mono" style="font-size: 10px; letter-spacing: 0.2em; color: var(--text-3);">${p.jersey <= 5 ? 'STARTER' : 'SUBSTITUTE'}</div>
         </div>`).join('')}
     </div>
@@ -288,7 +291,8 @@ export function renderPlayer(container, pid) {
   const head = plainHead(
     ign,
     teamId ? `PLAYER · ${TEAMS[teamId].toUpperCase()} · JERSEY #${jersey}` : 'PLAYER · SOLO COMPETITOR',
-    `PLAYER #${id}`
+    `PLAYER #${id}`,
+    avatarHtml({ src: playerAvatar(id), name: ign, size: 64 })
   );
 
   if (teamId > 0) {
@@ -438,7 +442,7 @@ export function renderProfile(container) {
   ];
 
   container.innerHTML = `
-    ${plainHead('My Profile', 'V_MY_PROFILE · VISIBLE ONLY TO YOU', 'PLAYER · AUS#MTB')}
+    ${plainHead('My Profile', 'VISIBLE ONLY TO YOU', 'PLAYER · AUS#MTB')}
     <div class="rise rise-2">
       <div class="stat-strip">
         ${stats.map(([label, value, note]) => `
@@ -449,7 +453,7 @@ export function renderProfile(container) {
           </div>`).join('')}
       </div>
       <div class="mono" style="margin-top: 34px; font-size: 10px; letter-spacing: 0.2em; color: var(--text-3);">
-        THE PUBLIC ROSTER SHOWS THIS ROW WITHOUT THE SALARY COLUMN · THAT IS THE ROW-LEVEL SECURITY DEMO FROM THE DATABASE
+        YOUR PUBLIC ROSTER SHOWS YOUR PLAYER DETAILS · YOUR SALARY STAYS PRIVATE
       </div>
     </div>`;
 }
@@ -461,7 +465,7 @@ export function renderHistory(container) {
     .sort((a, b) => a.id - b.id);
 
   container.innerHTML = `
-    ${plainHead('Match History', 'V_MY_MATCH_HISTORY · AUS#MTB · PER-SESSION STATS', 'PLAYER · AUS#MTB')}
+    ${plainHead('Match History', 'AUS#MTB · YOUR STATS, SESSION BY SESSION', 'PLAYER · AUS#MTB')}
     <div class="rise rise-2" style="margin-top: 36px;">
       <div class="t-head" style="grid-template-columns: ${grid};">
         <div>SESSION</div><div>EVENT</div><div>TIME</div>
@@ -488,7 +492,7 @@ export function renderOrgPayouts(container) {
   const grid = 'minmax(0, 1fr) 240px 110px 190px 140px';
 
   container.innerHTML = `
-    ${plainHead('Team Payouts', 'V_MY_TEAM_PAYOUTS · QOR · YOUR TEAMS ONLY', 'ORG · QOR')}
+    ${plainHead('Team Payouts', 'QOR · YOUR TEAMS ONLY', 'ORG · QOR')}
     <div class="rise rise-2">
       <div class="stat-strip">
         <div class="stat"><div class="stat-label">TEAMS</div><div class="stat-value">2</div></div>
@@ -615,7 +619,7 @@ export function renderOps(container) {
   const streamValue = selectedEvent && !opsStreamTouched && !opsStreamInput ? activeStream : opsStreamInput;
 
   container.innerHTML = `
-    ${plainHead('Run Sheet', 'V_TOURNAMENT_OPS &middot; SESSIONS BY EVENT &middot; STAFF AND STREAM COVERAGE', 'STAFF &middot; HEAD CASTER')}
+    ${plainHead('Run Sheet', 'SESSIONS BY EVENT &middot; STAFF AND STREAM COVERAGE', 'STAFF &middot; HEAD CASTER')}
     ${shownNotice ? `<div class="confirm" style="${shownNotice.kind === 'err' ? 'color: var(--loser);' : ''}">${shownNotice.kind === 'ok' ? STAR(11) : ''}${shownNotice.text}</div>` : ''}
     <div class="chips rise rise-2" style="margin-top: 28px;">
       <button class="${opsEventFilter === 'all' ? 'chip-btn sel' : 'chip-btn'}" type="button" data-ops-filter="all">ALL</button>
@@ -648,7 +652,7 @@ export function renderOps(container) {
             ${glyph(t.glyph, 28)}
             <span>${esc(t.name.toUpperCase())}</span>
             ${opsStatusChip(t.status)}
-            <span class="mono" style="color: var(--text-3);">${esc(t.dates)}</span>
+            <span class="mono" style="color: var(--text-3);">${esc(datesLabel(t))}</span>
             ${starRule()}
           </div>
           <div class="t-head" style="grid-template-columns: ${grid}; margin-top: 18px;">
@@ -685,7 +689,7 @@ export function renderDeliverables(container) {
   const grid = '170px 210px minmax(0, 1fr) 120px 130px 130px 90px';
 
   container.innerHTML = `
-    ${plainHead('Deliverables', 'V_DELIVERABLE_STATUS · SPONSOR AND CREATOR OBLIGATIONS', 'STAFF · HEAD CASTER')}
+    ${plainHead('Deliverables', 'WHAT SPONSORS AND CREATORS ARE OWED', 'STAFF · HEAD CASTER')}
     <div class="rise rise-2" style="margin-top: 36px;">
       <div class="t-head" style="grid-template-columns: ${grid};">
         <div>PARTY</div><div>EVENT</div><div>DESCRIPTION</div><div>TYPE</div><div>DUE</div><div>STATUS</div><div class="right">CLICKS</div>
@@ -707,7 +711,7 @@ export function renderIntegrity(container) {
   const grid = '180px minmax(0, 1fr) 160px 320px';
 
   container.innerHTML = `
-    ${plainHead('Data Quality', 'V_REGISTRATION_VIOLATIONS · V_MATCH_INTEGRITY', 'STAFF · HEAD CASTER')}
+    ${plainHead('Data Quality', 'REGISTRATION AND MATCH CHECKS', 'STAFF · HEAD CASTER')}
     <div class="rise rise-2" style="margin-top: 38px;">
       <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">
         REGISTRATION VIOLATIONS ${starRule()}
@@ -741,7 +745,7 @@ export function renderSponsor(container) {
   const grid = 'minmax(0, 1fr) 140px 140px 140px 100px';
 
   container.innerHTML = `
-    ${plainHead('Sponsor Portal', 'V_MY_CONTRACT_DELIVERABLES · RED BULL · YOUR CONTRACT ONLY', 'SPONSOR · RED BULL')}
+    ${plainHead('Sponsor Portal', 'RED BULL · YOUR CONTRACT ONLY', 'SPONSOR · RED BULL')}
     <div class="rise rise-2" style="margin-top: 36px;">
       <div class="tile" style="max-width: 560px;">
         <div class="section-label">ACTIVE CONTRACT</div>
@@ -782,7 +786,7 @@ export function renderCreator(container) {
   const assignments = CREATOR_ASSIGNMENTS.filter((assignment) => assignment.creatorId === 1);
 
   container.innerHTML = `
-    ${plainHead('Creator Portal', `V_MY_CREATOR_ASSIGNMENTS · ${esc(creator ? creator.name.toUpperCase() : 'CREATOR')} · YOUR ASSIGNMENTS ONLY`, `CREATOR · ${esc(creator ? creator.name.toUpperCase() : 'REVRZD')}`)}
+    ${plainHead('Creator Portal', `${esc(creator ? creator.name.toUpperCase() : 'CREATOR')} · YOUR ASSIGNMENTS ONLY`, `CREATOR · ${esc(creator ? creator.name.toUpperCase() : 'REVRZD')}`)}
     <div class="rise rise-2" style="margin-top: 34px;">
       <div class="link-line" style="color: var(--gold);">${linkLine}</div>
     </div>

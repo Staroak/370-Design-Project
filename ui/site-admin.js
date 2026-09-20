@@ -1,42 +1,26 @@
-// Site Editor admin page.
+// Tournament and people sheet adapters.
 
 import {
   TOURNAMENTS,
-  MATCHES,
   TEAMS,
   TEAM_META,
   PLAYERS,
+  createTeam,
+  createPlayer,
   saveEventEdit,
   saveMatchTime,
   saveTeamEdit,
   savePlayerEdit,
+  playerAvatar,
+  setPlayerAvatar,
+  teamAvatar,
   tournament,
   matchesFor,
+  registerTeam,
+  unregisterTeam,
 } from './data.js';
-import { STAR, plainHead, starRule } from './ui-kit.js';
 
-const state = {
-  tab: 'EVENTS',
-  eventCode: TOURNAMENTS[0] ? TOURNAMENTS[0].code : null,
-  teamId: Number(Object.keys(TEAMS)[0] || 1),
-  playerId: null,
-  playerSearch: '',
-  eventEditor: null,
-  teamEditor: null,
-  playerEditor: null,
-  timeEdits: {},
-  notice: null,
-  focusId: null,
-};
-
-function esc(value) {
-  return String(value)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+const noAngles = (value) => (/[<>]/.test(String(value ?? '')) ? 'no < or > characters' : null);
 
 function sideName(side) {
   return typeof side === 'number' ? TEAMS[side] : side;
@@ -59,369 +43,207 @@ function competitors(m) {
   return m.hint || 'TBD vs TBD';
 }
 
-function fillEventEditor(event) {
-  state.eventCode = event ? event.code : null;
-  state.eventEditor = event ? {
-    name: event.name || '',
-    prize: event.prize || '',
-    dates: event.dates || '',
-    note: event.note || '',
-    championMeta: event.championMeta || '',
-    championPrize: event.championPrize || '',
-  } : {};
-  state.timeEdits = {};
-  if (event) {
-    matchesFor(event.code).forEach((m) => {
-      state.timeEdits[String(m.id)] = m.time || '';
-    });
+export function sessionLabel(m) {
+  return matchLabel(m).long;
+}
+
+export function scheduleRows() {
+  return TOURNAMENTS.flatMap((t) => matchesFor(t.code).map((m) => ({
+    id: m.id,
+    event: t.name,
+    session: sessionLabel(m),
+    competitors: competitors(m),
+    time: m.time || '',
+  })));
+}
+
+export function teamRows() {
+  return Object.entries(TEAMS).map(([id, name]) => {
+    const teamId = Number(id);
+    const meta = TEAM_META[teamId] || {};
+    return {
+      id: teamId,
+      leaderPhoto: teamAvatar(teamId),
+      name,
+      captain: meta.captain || '',
+      founded: meta.founded || '',
+      region: meta.region || '',
+      players: Object.values(PLAYERS).filter((p) => p[1] === teamId).length,
+    };
+  });
+}
+
+export function playerRows() {
+  return Object.entries(PLAYERS).map(([id, p]) => ({ id: Number(id), avatar: playerAvatar(Number(id)), ign: p[0], teamId: p[1], jersey: p[1] === 0 ? null : p[2] }));
+}
+
+export function teamOptions() {
+  return [{ value: 0, label: 'Solo competitor' }, ...Object.entries(TEAMS).map(([id, name]) => ({ value: Number(id), label: name }))];
+}
+
+export const SCHEDULE_COLUMNS = [
+  { key: 'event', label: 'Event', type: 'text', width: 240, readOnly: true, derived: true },
+  { key: 'session', label: 'Session', type: 'text', width: 160, readOnly: true, derived: true },
+  { key: 'competitors', label: 'Who plays', type: 'text', width: 320, readOnly: true, derived: true },
+  { key: 'time', label: 'Time', type: 'text', width: 170, required: true, validate: noAngles },
+];
+
+export const TEAM_COLUMNS = [
+  { key: 'leaderPhoto', label: 'Leader', type: 'image', width: 92, readOnly: true, derived: true },
+  { key: 'name', label: 'Name', type: 'text', width: 230, required: true, unique: true, validate: noAngles },
+  { key: 'captain', label: 'Captain', type: 'text', width: 180, required: true, validate: noAngles },
+  { key: 'founded', label: 'Founded', type: 'text', width: 150, required: true, validate: noAngles },
+  { key: 'region', label: 'Region', type: 'text', width: 110, required: true, validate: noAngles },
+  { key: 'players', label: 'Players', type: 'number', width: 100, readOnly: true, derived: true },
+];
+
+export function playerColumns() {
+  return [
+    { key: 'avatar', label: 'Photo', type: 'image', width: 92 },
+    { key: 'ign', label: 'IGN', type: 'text', width: 250, required: true, unique: true, validate: noAngles },
+    { key: 'teamId', label: 'Team', type: 'enum', width: 230, required: true, options: teamOptions(), readOnly: (row) => !row.isNew },
+    { key: 'jersey', label: 'Jersey', type: 'number', width: 100, readOnly: (row) => Number(row.teamId) === 0, validate: (value, row) => (row.teamId === null || row.teamId === undefined || Number(row.teamId) === 0 || (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 99) ? null : 'jersey must be 1 to 99') },
+  ];
+}
+
+export const PLAYER_COLUMNS = playerColumns();
+
+export function saveSchedule(diff) {
+  const errors = {};
+  for (const { rid, after } of diff.updated) {
+    const r = saveMatchTime(Number(rid), after.time);
+    if (!r.ok) errors[rid] = r.error;
   }
+  return { ok: Object.keys(errors).length === 0, errors, rows: scheduleRows() };
 }
 
-function fillTeamEditor(teamId) {
-  const id = Number(teamId);
-  const meta = TEAM_META[id] || {};
-  state.teamId = id;
-  state.teamEditor = {
-    name: TEAMS[id] || '',
-    captain: meta.captain || '',
-    founded: meta.founded || '',
-    region: meta.region || '',
-  };
-}
-
-function fillPlayerEditor(pid) {
-  const id = Number(pid);
-  const player = PLAYERS[id];
-  state.playerId = player ? id : null;
-  state.playerEditor = player ? {
-    ign: player[0] || '',
-    jersey: String(player[2] || ''),
-  } : null;
-}
-
-function ensureEditors() {
-  const event = TOURNAMENTS.find((t) => t.code === state.eventCode) || TOURNAMENTS[0];
-  if (!event || state.eventEditor === null || event.code !== state.eventCode) fillEventEditor(event);
-  const teamMissing = !TEAMS[state.teamId];
-  if (teamMissing) state.teamId = Number(Object.keys(TEAMS)[0] || 1);
-  if (state.teamEditor === null || teamMissing) fillTeamEditor(state.teamId);
-}
-
-function capture(container) {
-  if (!container) return;
-  container.querySelectorAll('[data-event-field]').forEach((input) => {
-    if (state.eventEditor === null) state.eventEditor = {};
-    state.eventEditor[input.dataset.eventField] = input.value;
-  });
-  container.querySelectorAll('[data-team-field]').forEach((input) => {
-    if (state.teamEditor === null) state.teamEditor = {};
-    state.teamEditor[input.dataset.teamField] = input.value;
-  });
-  container.querySelectorAll('[data-player-field]').forEach((input) => {
-    if (state.playerEditor === null) state.playerEditor = {};
-    state.playerEditor[input.dataset.playerField] = input.value;
-  });
-  container.querySelectorAll('[data-time-input]').forEach((input) => {
-    state.timeEdits[input.dataset.timeInput] = input.value;
-  });
-  const search = container.querySelector('#site-player-search');
-  if (search) state.playerSearch = search.value;
-
-  const active = container.ownerDocument.activeElement;
-  state.focusId = active && active.id && container.contains(active) && active.tagName === 'INPUT' ? active.id : null;
-}
-
-function restoreFocus(container) {
-  if (!state.focusId) return;
-  const input = container.querySelector(`#${state.focusId}`);
-  if (!input) return;
-  input.focus({ preventScroll: true });
-  const end = input.value.length;
-  if (typeof input.setSelectionRange === 'function') input.setSelectionRange(end, end);
-  state.focusId = null;
-}
-
-function rerender(container, focusId) {
-  capture(container);
-  if (focusId !== undefined) state.focusId = focusId;
-  renderSiteAdmin(container);
-}
-
-function tabs() {
-  return `
-    <div class="tabs rise rise-2">
-      ${['EVENTS', 'TEAMS', 'PLAYERS'].map((tab) => `
-        <button class="tab ${state.tab === tab ? 'active' : ''}" type="button" data-site-tab="${tab}">${tab}</button>
-      `).join('')}
-    </div>`;
-}
-
-function editorPanel(body) {
-  return `
-    <div style="border: 1px solid var(--gold); background: var(--surface); padding: 20px; display: flex; flex-direction: column; gap: 14px; margin-top: 16px;">
-      ${body}
-    </div>`;
-}
-
-function field(id, label, value, dataAttr, type = 'text') {
-  return `
-    <label class="field">
-      <span class="field-label">${label}</span>
-      <input id="${id}" class="input" ${dataAttr} type="${type}" value="${esc(value)}">
-    </label>`;
-}
-
-function eventPanel(event) {
-  if (!event) return '';
-  const e = state.eventEditor || {};
-  const championFields = event.champion ? `
-    ${field('site-event-champion-meta', 'CHAMPION META', e.championMeta || '', 'data-event-field="championMeta"')}
-    ${field('site-event-champion-prize', 'CHAMPION PRIZE', e.championPrize || '', 'data-event-field="championPrize"')}
-  ` : '';
-  return editorPanel(`
-    <div class="form-row" style="margin-top: 0;">
-      ${field('site-event-name', 'NAME', e.name || '', 'data-event-field="name"')}
-      ${field('site-event-prize', 'PRIZE', e.prize || '', 'data-event-field="prize"')}
-      ${field('site-event-dates', 'DATES', e.dates || '', 'data-event-field="dates"')}
-      ${field('site-event-note', 'NOTE', e.note || '', 'data-event-field="note"')}
-      ${championFields}
-    </div>
-    <div><button class="btn-gold" type="button" data-save-event>SAVE EVENT</button></div>
-  `);
-}
-
-function scheduleSection(event) {
-  const rows = event ? matchesFor(event.code) : [];
-  const grid = '180px minmax(0, 1fr) 220px';
-  return `
-    <div class="rise rise-3" style="margin-top: 34px;">
-      <div class="section-label" style="padding-bottom: 10px; border-bottom: 1px solid var(--line-strong);">
-        SCHEDULE ${starRule()}
-      </div>
-      <div class="t-head" style="grid-template-columns: ${grid}; margin-top: 18px;">
-        <div>SESSION</div><div>COMPETITORS</div><div>TIME</div>
-      </div>
-      ${rows.map((m) => {
-        const lbl = matchLabel(m);
-        const key = String(m.id);
-        return `
-          <div class="t-row" style="grid-template-columns: ${grid};">
-            <div class="mono" style="font-size: 12px; color: var(--text-3);">${esc(lbl.long)}</div>
-            <div style="font-weight: 700;">${esc(competitors(m))}</div>
-            <input id="site-time-${m.id}" class="input" data-time-input="${m.id}" type="text" value="${esc(state.timeEdits[key] ?? m.time ?? '')}">
-          </div>`;
-      }).join('')}
-      <div style="display: flex; gap: 14px; align-items: center; margin-top: 18px;">
-        <button class="btn-gold" type="button" data-save-times>SAVE TIMES</button>
-        <span class="mono" style="font-size: 10px; letter-spacing: 0.16em; color: var(--text-3);">EDITS PERSIST IN THIS BROWSER &middot; AUDIENCE PAGES UPDATE IMMEDIATELY</span>
-      </div>
-    </div>`;
-}
-
-function renderEventsTab() {
-  const event = TOURNAMENTS.find((t) => t.code === state.eventCode) || TOURNAMENTS[0];
-  if (event && state.eventCode !== event.code) fillEventEditor(event);
-  return `
-    <div class="chips rise rise-2" style="margin-top: 28px;">
-      ${TOURNAMENTS.map((t) => `
-        <button class="chip-btn ${event && event.code === t.code ? 'sel' : ''}" type="button" data-pick-event="${esc(t.code)}">${esc(t.name)}</button>
-      `).join('')}
-    </div>
-    <div class="rise rise-2">${eventPanel(event)}</div>
-    ${scheduleSection(event)}`;
-}
-
-function renderTeamsTab() {
-  const selected = Number(state.teamId);
-  const editor = state.teamEditor || {};
-  return `
-    <div class="chips rise rise-2" style="margin-top: 28px;">
-      ${Object.entries(TEAMS).map(([id, name]) => `
-        <button class="chip-btn ${selected === Number(id) ? 'sel' : ''}" type="button" data-pick-team="${id}">${esc(name)}</button>
-      `).join('')}
-    </div>
-    <div class="rise rise-2">
-      ${editorPanel(`
-        <div class="form-row" style="margin-top: 0;">
-          ${field('site-team-name', 'NAME', editor.name || '', 'data-team-field="name"')}
-          ${field('site-team-captain', 'CAPTAIN', editor.captain || '', 'data-team-field="captain"')}
-          ${field('site-team-founded', 'FOUNDED', editor.founded || '', 'data-team-field="founded"')}
-          ${field('site-team-region', 'REGION', editor.region || '', 'data-team-field="region"')}
-        </div>
-        <div><button class="btn-gold" type="button" data-save-team>SAVE TEAM</button></div>
-      `)}
-      <div class="mono" style="font-size: 10px; color: var(--text-3); letter-spacing: 0.16em; margin-top: 14px;">RENAMES PROPAGATE TO CHAMPION RECORDS AND STANDINGS</div>
-    </div>`;
-}
-
-function matchingPlayers() {
-  const term = state.playerSearch.trim().toLowerCase();
-  return Object.entries(PLAYERS)
-    .filter(([, p]) => !term || p[0].toLowerCase().includes(term))
-    .map(([id, p]) => ({ id: Number(id), player: p }));
-}
-
-function playerChips() {
-  const matches = matchingPlayers();
-  const shown = matches.slice(0, 24);
-  const more = matches.length - shown.length;
-  return `
-    ${shown.map(({ id, player }) => `
-      <button class="chip-btn ${state.playerId === id ? 'sel' : ''}" type="button" data-pick-player="${id}">${esc(player[0])}</button>
-    `).join('')}
-    ${more > 0 ? `<span class="mono" style="font-size: 9px; color: var(--text-3); align-self: center;">${more} MORE &middot; REFINE SEARCH</span>` : ''}`;
-}
-
-function playerPanel() {
-  const player = state.playerId ? PLAYERS[state.playerId] : null;
-  if (!player) return '';
-  const editor = state.playerEditor || {};
-  const jersey = player[1] > 0
-    ? field('site-player-jersey', 'JERSEY', editor.jersey || '', 'data-player-field="jersey"', 'number')
-    : '<div class="mono" style="font-size: 10px; letter-spacing: 0.16em; color: var(--text-3); align-self: end;">SOLO COMPETITOR &middot; NO JERSEY</div>';
-  return editorPanel(`
-    <div class="form-row" style="margin-top: 0;">
-      ${field('site-player-ign', 'IGN', editor.ign || '', 'data-player-field="ign"')}
-      ${jersey}
-    </div>
-    <div><button class="btn-gold" type="button" data-save-player>SAVE PLAYER</button></div>
-  `);
-}
-
-function renderPlayersTab() {
-  return `
-    <div class="rise rise-2" style="margin-top: 28px;">
-      <div class="toolbar">
-        <input id="site-player-search" class="search" type="text" placeholder="SEARCH IGN" value="${esc(state.playerSearch)}">
-      </div>
-      <div class="chips" style="margin-top: 14px;">${playerChips()}</div>
-      ${playerPanel()}
-      <div class="mono" style="font-size: 10px; color: var(--text-3); letter-spacing: 0.16em; margin-top: 14px;">PLAYER RENAMES PROPAGATE TO SOLO MATCHES AND CHAMPION RECORDS</div>
-    </div>`;
-}
-
-function activeBody() {
-  if (state.tab === 'TEAMS') return renderTeamsTab();
-  if (state.tab === 'PLAYERS') return renderPlayersTab();
-  return renderEventsTab();
-}
-
-function wire(container) {
-  container.querySelectorAll('[data-site-tab]').forEach((tab) => {
-    tab.onclick = () => {
-      capture(container);
-      state.tab = tab.dataset.siteTab;
-      state.focusId = null;
-      renderSiteAdmin(container);
-    };
-  });
-
-  container.querySelectorAll('[data-pick-event]').forEach((chip) => {
-    chip.onclick = () => {
-      const event = TOURNAMENTS.find((t) => t.code === chip.dataset.pickEvent);
-      fillEventEditor(event);
-      state.focusId = null;
-      renderSiteAdmin(container);
-    };
-  });
-
-  container.querySelectorAll('[data-pick-team]').forEach((chip) => {
-    chip.onclick = () => {
-      fillTeamEditor(chip.dataset.pickTeam);
-      state.focusId = null;
-      renderSiteAdmin(container);
-    };
-  });
-
-  container.querySelectorAll('[data-pick-player]').forEach((chip) => {
-    chip.onclick = () => {
-      fillPlayerEditor(chip.dataset.pickPlayer);
-      state.focusId = null;
-      renderSiteAdmin(container);
-    };
-  });
-
-  container.querySelectorAll('input').forEach((input) => {
-    input.oninput = () => rerender(container, input.id);
-  });
-
-  const saveEvent = container.querySelector('[data-save-event]');
-  if (saveEvent) {
-    saveEvent.onclick = () => {
-      capture(container);
-      const result = saveEventEdit(state.eventCode, state.eventEditor);
-      if (result.ok) {
-        const event = TOURNAMENTS.find((t) => t.code === state.eventCode);
-        fillEventEditor(event);
-        state.notice = { kind: 'ok', text: 'EVENT SAVED &middot; ' + esc(event ? event.name : state.eventEditor.name) };
-      } else {
-        state.notice = { kind: 'err', text: esc(String(result.error || 'ERROR').toUpperCase()) };
-      }
-      state.focusId = null;
-      renderSiteAdmin(container);
-    };
+export function saveTeams(diff) {
+  const errors = {};
+  for (const { rid, after } of diff.updated) {
+    const r = saveTeamEdit(Number(rid), after);
+    if (!r.ok) errors[rid] = r.error;
   }
-
-  const saveTimes = container.querySelector('[data-save-times]');
-  if (saveTimes) {
-    saveTimes.onclick = () => {
-      capture(container);
-      const event = TOURNAMENTS.find((t) => t.code === state.eventCode);
-      const rows = event ? matchesFor(event.code) : [];
-      const failed = rows.map((m) => saveMatchTime(m.id, state.timeEdits[String(m.id)])).find((result) => !result.ok);
-      if (failed) {
-        state.notice = { kind: 'err', text: esc(String(failed.error || 'ERROR').toUpperCase()) };
-      } else {
-        state.notice = { kind: 'ok', text: 'TIMES SAVED &middot; ' + esc(event ? event.name : 'EVENT') };
-      }
-      state.focusId = null;
-      renderSiteAdmin(container);
-    };
+  for (const { rid, row } of diff.added) {
+    const r = createTeam({ name: row.name, captain: row.captain, founded: row.founded, region: row.region });
+    if (!r.ok) errors[rid] = r.error;
   }
-
-  const saveTeam = container.querySelector('[data-save-team]');
-  if (saveTeam) {
-    saveTeam.onclick = () => {
-      capture(container);
-      const result = saveTeamEdit(state.teamId, state.teamEditor);
-      if (result.ok) {
-        fillTeamEditor(state.teamId);
-        state.notice = { kind: 'ok', text: 'TEAM SAVED &middot; ' + esc(state.teamEditor.name) };
-      } else {
-        state.notice = { kind: 'err', text: esc(String(result.error || 'ERROR').toUpperCase()) };
-      }
-      state.focusId = null;
-      renderSiteAdmin(container);
-    };
-  }
-
-  const savePlayer = container.querySelector('[data-save-player]');
-  if (savePlayer) {
-    savePlayer.onclick = () => {
-      capture(container);
-      const result = savePlayerEdit(state.playerId, state.playerEditor);
-      if (result.ok) {
-        fillPlayerEditor(state.playerId);
-        state.notice = { kind: 'ok', text: 'PLAYER SAVED &middot; ' + esc(state.playerEditor.ign) };
-      } else {
-        state.notice = { kind: 'err', text: esc(String(result.error || 'ERROR').toUpperCase()) };
-      }
-      state.focusId = null;
-      renderSiteAdmin(container);
-    };
-  }
+  return { ok: Object.keys(errors).length === 0, errors, rows: teamRows() };
 }
 
-export function renderSiteAdmin(container) {
-  ensureEditors();
-  const shownNotice = state.notice;
-  state.notice = null;
-
-  container.innerHTML = `
-    ${plainHead('Site Editor', 'EVERYTHING THE AUDIENCE SEES &middot; EVENTS &middot; TEAMS &middot; PLAYERS', 'ADMIN &middot; MTB EVENTS')}
-    ${shownNotice ? `<div class="confirm" style="${shownNotice.kind === 'err' ? 'color: var(--loser);' : ''}">${shownNotice.kind === 'ok' ? STAR(11) : ''}${shownNotice.text}</div>` : ''}
-    ${tabs()}
-    ${activeBody()}`;
-  wire(container);
-  restoreFocus(container);
+export function savePlayers(diff) {
+  const errors = {};
+  for (const { rid, after, changes } of diff.updated) {
+    const r = savePlayerEdit(Number(rid), { ign: after.ign, jersey: after.jersey });
+    if (!r.ok) errors[rid] = r.error;
+    if (changes && Object.hasOwn(changes, 'avatar')) {
+      const photo = setPlayerAvatar(Number(rid), after.avatar);
+      if (!photo.ok && !errors[rid]) errors[rid] = photo.error;
+    }
+  }
+  for (const { rid, row } of diff.added) {
+    const r = createPlayer({ ign: row.ign, teamId: row.teamId, jersey: row.jersey });
+    if (!r.ok) errors[rid] = r.error;
+    else if (typeof row.avatar === 'string' && row.avatar) {
+      const photo = setPlayerAvatar(r.id, row.avatar);
+      if (!photo.ok && !errors[rid]) errors[rid] = photo.error;
+    }
+  }
+  return { ok: Object.keys(errors).length === 0, errors, rows: playerRows() };
 }
+
+const required = (value) => noAngles(value) || (String(value ?? '').trim() ? null : 'required');
+const wholeNumber = (value) => (/^\d[\d,]*$/.test(String(value ?? '').replace(/\s/g, '')) ? null : 'whole number like 4,000');
+
+export function detailsRows(code) {
+  const t = tournament(code);
+  return [
+    { id: 'name', setting: 'Name', value: t.name, check: required },
+    { id: 'prize', setting: 'Prize pool', value: t.prize, check: (value) => String(value ?? '').trim() ? wholeNumber(value) : null },
+    { id: 'dates', setting: 'Dates', value: t.dates, check: noAngles },
+    { id: 'note', setting: 'Note shown on the site', value: t.note || '' },
+    { id: 'championMeta', setting: 'Champion note', value: t.championMeta || '', locked: !t.champion },
+    { id: 'championPrize', setting: 'Champion prize text', value: t.championPrize || '', locked: !t.champion },
+    { id: 'game', setting: 'Game', value: t.game, locked: true },
+    { id: 'format', setting: 'Format', value: t.formatLabel, locked: true },
+    { id: 'status', setting: 'Status', value: String(t.status || '').toUpperCase(), locked: true },
+    { id: 'champion', setting: 'Champion', value: t.champion || '', locked: true },
+    { id: 'teams', setting: 'Teams', value: teamRowsFor(code).map((row) => row.name).join(', '), locked: true },
+  ];
+}
+
+export const DETAILS_COLUMNS = [
+  { key: 'setting', label: 'Setting', type: 'text', width: 240, readOnly: true, derived: true },
+  { key: 'value', label: 'Value', type: 'text', width: 560, readOnly: (row) => Boolean(row.locked), validate: (value, row) => (row.check ? row.check(value) : null) },
+];
+
+export function saveDetails(code, diff) {
+  const fields = Object.fromEntries(detailsRows(code).map((row) => [row.id, row.value]));
+  for (const { after } of diff.updated) fields[after.id] = after.value;
+  const r = saveEventEdit(code, fields);
+  const errors = {};
+  if (!r.ok) for (const { rid } of diff.updated) errors[rid] = r.error;
+  return { ok: r.ok, errors, rows: detailsRows(code) };
+}
+
+export function scheduleRowsFor(code) {
+  return scheduleRows().filter((row) => matchesFor(code).some((m) => m.id === row.id))
+    .map(({ event, ...row }) => row);
+}
+
+export const TOURNAMENT_SCHEDULE_COLUMNS = SCHEDULE_COLUMNS.filter((column) => column.key !== 'event');
+
+export function teamRowsFor(code) {
+  const t = tournament(code);
+  const rows = teamRows();
+  // Completed seed events omit the field; recorded sides retain their entrants.
+  const field = t.field || [...new Set(matchesFor(code).flatMap((m) => (m.sides || []).map(([id]) => id)))];
+  return field.map((id) => rows.find((row) => row.id === id)).filter(Boolean);
+}
+
+export function entrantRowsFor(code) {
+  const t = tournament(code);
+  const igns = matchesFor(code).flatMap((m) => (t.format === 'points' ? m.lobby || [] : t.format === 'series' ? m.solo || [] : []).map(([ign]) => ign));
+  return [...new Set(igns)].map((ign) => ({ id: ign, ign }));
+}
+
+export function eventTeamColumns() {
+  return [
+    { key: 'leaderPhoto', label: 'Leader', type: 'image', width: 92, readOnly: true, derived: true },
+    { key: 'teamId', label: 'Team', type: 'enum', width: 250, required: true, unique: true, options: teamOptions().filter((option) => option.value !== 0) },
+    { key: 'captain', label: 'Leader Name', type: 'text', width: 180, readOnly: true, derived: true },
+    { key: 'region', label: 'Region', type: 'text', width: 110, readOnly: true, derived: true },
+    { key: 'players', label: 'Players', type: 'number', width: 100, readOnly: true, derived: true },
+  ];
+}
+
+export function eventTeamRows(code) {
+  return teamRowsFor(code).map(({ id, leaderPhoto, captain, region, players }) => ({ id, teamId: id, leaderPhoto, captain, region, players }));
+}
+
+export function saveEventTeams(code, diff) {
+  const errors = {};
+  for (const { rid, row } of diff.removed) {
+    const result = unregisterTeam(code, Number(row.teamId));
+    if (!result.ok) errors[rid] = result.error;
+  }
+  for (const { rid, before, after } of diff.updated) {
+    if (Number(before.teamId) === Number(after.teamId)) continue;
+    const removed = unregisterTeam(code, Number(before.teamId));
+    if (!removed.ok) { errors[rid] = removed.error; continue; }
+    const result = registerTeam(code, Number(after.teamId));
+    if (!result.ok) {
+      registerTeam(code, Number(before.teamId));
+      errors[rid] = result.error;
+    }
+  }
+  for (const { rid, row } of diff.added) {
+    if (row.teamId == null || String(row.teamId).trim() === '') continue;
+    const result = registerTeam(code, Number(row.teamId));
+    if (!result.ok) errors[rid] = result.error;
+  }
+  return { ok: Object.keys(errors).length === 0, errors, rows: eventTeamRows(code) };
+}
+
+export const ENTRANT_COLUMNS = [
+  { key: 'ign', label: 'IGN', type: 'text', width: 300, readOnly: true },
+];
